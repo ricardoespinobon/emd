@@ -2079,7 +2079,7 @@ body {
 
 .emd-deck-fullscreen .emd-slide {
   width: 100%;
-  height: 100%;
+  height: 100% !important;
   min-height: 0 !important;
   padding: 16px max(28px, var(--emd-cutout-right, 0px)) 12px max(28px, var(--emd-cutout-left, 0px));
   border-radius: 0;
@@ -2190,19 +2190,131 @@ body {
   justify-content: space-between;
 }
 
-/* On wider Android tablets & foldables (>= 769px), give bottom bar comfortable centered spacing */
-@media (min-width: 769px) {
-  [data-android="1"] .emd-toolbar {
-    padding: 8px max(24px, calc((100vw - 960px) / 2));
-  }
-}
-
 [data-android="1"] .emd-toast {
   bottom: 68px;
 }
 
+/* On wider Android tablets & foldables (>= 769px), give bottom bar comfortable centered spacing */
+@media (min-width: 769px) {
+  [data-android="1"] .emd-toolbar {
+    padding: 8px max(24px, var(--emd-cutout-right, 0px)) calc(8px + var(--emd-nav-bottom, 0px)) max(24px, var(--emd-cutout-left, 0px));
+  }
+}
+
+/* Android Landscape: fill 100% of screen width edge-to-edge (Report, Slides, Sheets, Source) */
+@media (orientation: landscape) {
+  [data-android="1"] .emd-shell {
+    padding-bottom: calc(64px + var(--emd-nav-bottom, 0px));
+  }
+
+  [data-android="1"] .emd-toolbar {
+    padding: 6px max(16px, var(--emd-cutout-right, 0px)) calc(6px + var(--emd-nav-bottom, 0px)) max(16px, var(--emd-cutout-left, 0px));
+  }
+
+  [data-android="1"] .emd-stage,
+  [data-android="1"] .emd-stage-wide {
+    max-width: 100%;
+    width: 100%;
+    margin: 0;
+    padding: 0;
+  }
+
+  [data-android="1"] .emd-paper {
+    max-width: 100%;
+    width: 100%;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    box-shadow: none;
+    padding: 18px max(20px, var(--emd-cutout-right, 0px)) 20px max(20px, var(--emd-cutout-left, 0px));
+  }
+
+  [data-android="1"] .emd-workbook {
+    max-width: 100%;
+    height: calc(100dvh - 62px - var(--emd-nav-bottom, 0px));
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    box-shadow: none;
+  }
+
+  [data-android="1"] .emd-fx-bar,
+  [data-android="1"] .emd-sheet-tabs {
+    padding-left: max(14px, var(--emd-cutout-left, 0px));
+    padding-right: max(14px, var(--emd-cutout-right, 0px));
+    flex-shrink: 0;
+  }
+
+  [data-android="1"] .emd-workbook-grid-wrap {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+    padding-left: max(14px, var(--emd-cutout-left, 0px));
+    padding-right: max(14px, var(--emd-cutout-right, 0px));
+  }
+
+  [data-android="1"] .emd-source-card {
+    max-width: 100%;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    box-shadow: none;
+  }
+
+  [data-android="1"] .emd-source-bar,
+  [data-android="1"] .emd-source-pre {
+    padding-left: max(16px, var(--emd-cutout-left, 0px));
+    padding-right: max(16px, var(--emd-cutout-right, 0px));
+  }
+
+  [data-android="1"] .emd-deck-stage {
+    gap: 6px;
+    padding: 0;
+  }
+
+  [data-android="1"] .emd-deck-canvas-wrap {
+    max-width: 100%;
+    width: 100%;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    border-top: none;
+    box-shadow: none;
+    aspect-ratio: auto !important;
+    height: calc(100dvh - 108px - var(--emd-nav-bottom, 0px));
+    min-height: 220px;
+  }
+
+  [data-android="1"] .emd-deck-canvas-wrap .emd-slide {
+    height: 100% !important;
+    min-height: 0 !important;
+    padding: 12px max(24px, var(--emd-cutout-right, 0px)) 10px max(24px, var(--emd-cutout-left, 0px));
+    border-radius: 0;
+  }
+
+  [data-android="1"] .emd-deck-controls {
+    max-width: 100%;
+    width: 100%;
+    border-radius: 0;
+    border-left: none;
+    border-right: none;
+    padding: 5px max(16px, var(--emd-cutout-right, 0px)) 5px max(16px, var(--emd-cutout-left, 0px));
+  }
+
+  [data-android="1"] .emd-bottom-sheet {
+    padding-bottom: calc(24px + var(--emd-nav-bottom, 0px));
+  }
+
+  [data-android="1"] .emd-toast {
+    bottom: calc(64px + var(--emd-nav-bottom, 0px));
+  }
+}
+
 /* Portrait phone slides: grow cleanly to fit content without vertical clipping */
-@media (max-width: 768px) {
+@media (max-width: 768px) and (orientation: portrait) {
   .emd-deck-canvas-wrap {
     aspect-ratio: auto !important;
     min-height: 360px;

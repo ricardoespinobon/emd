@@ -4,6 +4,7 @@ import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.Intent;
 import android.content.pm.ActivityInfo;
+import android.content.res.Configuration;
 import android.database.Cursor;
 import android.net.Uri;
 import android.os.Build;
@@ -53,6 +54,9 @@ public class MainActivity extends AppCompatActivity {
     private WebView webView;
     private boolean pageReady = false;
     private boolean isFullscreenMode = false;
+    private int lastCutLeftDp = 0;
+    private int lastCutRightDp = 0;
+    private int lastNavBottomDp = 0;
     private String pendingDocName = null;
     private String pendingDocContent = null;
 
@@ -89,36 +93,35 @@ public class MainActivity extends AppCompatActivity {
         container.addView(webView, lp);
         setContentView(container);
 
-        // Normal mode: keep WebView clear of status bar / cutout / nav bar.
-        // Fullscreen mode: 0px container padding so slide background fills 100% edge-to-edge;
-        // expose cutout insets as CSS vars so slide text gently clears punch-hole cameras.
+        // Portrait normal: keep WebView clear of status bar / cutout / nav bar.
+        // Landscape normal & Fullscreen: 0px container padding so the app fills 100% edge-to-edge
+        // across the entire physical screen; expose cutout & nav-bar insets as CSS vars so text
+        // and bottom toolbar clear punch-hole cameras and gesture/3-button navigation cleanly.
         ViewCompat.setOnApplyWindowInsetsListener(container, (v, insets) -> {
+            float density = getResources().getDisplayMetrics().density;
+            var cut = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
+            var nav = insets.getInsets(WindowInsetsCompat.Type.navigationBars());
+
             if (isFullscreenMode) {
                 v.setPadding(0, 0, 0, 0);
-                var cut = insets.getInsets(WindowInsetsCompat.Type.displayCutout());
-                float density = getResources().getDisplayMetrics().density;
-                int leftDp = Math.round(cut.left / density);
-                int rightDp = Math.round(cut.right / density);
-                if (pageReady) {
-                    webView.evaluateJavascript(
-                            "document.documentElement.style.setProperty('--emd-cutout-left','" + leftDp + "px');"
-                                    + "document.documentElement.style.setProperty('--emd-cutout-right','" + rightDp + "px');",
-                            null
-                    );
-                }
+                lastCutLeftDp = Math.round(cut.left / density);
+                lastCutRightDp = Math.round(cut.right / density);
+                lastNavBottomDp = 0;
+            } else if (isLandscapeOrientation()) {
+                v.setPadding(0, 0, 0, 0);
+                lastCutLeftDp = Math.round(Math.max(cut.left, nav.left) / density);
+                lastCutRightDp = Math.round(Math.max(cut.right, nav.right) / density);
+                lastNavBottomDp = Math.round(nav.bottom / density);
             } else {
                 var sys = insets.getInsets(
                         WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout()
                 );
                 v.setPadding(sys.left, sys.top, sys.right, sys.bottom);
-                if (pageReady) {
-                    webView.evaluateJavascript(
-                            "document.documentElement.style.setProperty('--emd-cutout-left','0px');"
-                                    + "document.documentElement.style.setProperty('--emd-cutout-right','0px');",
-                            null
-                    );
-                }
+                lastCutLeftDp = 0;
+                lastCutRightDp = 0;
+                lastNavBottomDp = 0;
             }
+            pushInsetCssVars();
             return insets;
         });
 
@@ -200,28 +203,70 @@ public class MainActivity extends AppCompatActivity {
             public void onPageFinished(WebView view, String url) {
                 super.onPageFinished(view, url);
                 pageReady = true;
+                pushInsetCssVars();
                 deliverPendingDocument();
             }
         });
 
+        updateSystemBarsForState();
         handleIncomingIntent(getIntent());
         webView.loadUrl(VIRTUAL_ORIGIN + "/index.html");
     }
 
-    private void applyFullscreen(boolean enabled) {
-        isFullscreenMode = enabled;
+    private boolean isLandscapeOrientation() {
+        return getResources().getConfiguration().orientation == Configuration.ORIENTATION_LANDSCAPE;
+    }
+
+    private void pushInsetCssVars() {
+        if (!pageReady || webView == null) return;
+        String js = "document.documentElement.style.setProperty('--emd-cutout-left','" + lastCutLeftDp + "px');"
+                + "document.documentElement.style.setProperty('--emd-cutout-right','" + lastCutRightDp + "px');"
+                + "document.documentElement.style.setProperty('--emd-nav-bottom','" + lastNavBottomDp + "px');";
+        webView.evaluateJavascript(js, null);
+    }
+
+    private void updateSystemBarsForState() {
         WindowInsetsControllerCompat controller =
                 WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
-        if (enabled) {
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        if (isFullscreenMode) {
             controller.setSystemBarsBehavior(
                     WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
             );
             controller.hide(WindowInsetsCompat.Type.systemBars());
+        } else if (isLandscapeOrientation()) {
+            controller.setSystemBarsBehavior(
+                    WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            );
+            controller.hide(WindowInsetsCompat.Type.statusBars());
+            controller.show(WindowInsetsCompat.Type.navigationBars());
         } else {
-            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
             controller.show(WindowInsetsCompat.Type.systemBars());
         }
+    }
+
+    @Override
+    public void onConfigurationChanged(Configuration newConfig) {
+        super.onConfigurationChanged(newConfig);
+        updateSystemBarsForState();
+        ViewCompat.requestApplyInsets(container);
+    }
+
+    @Override
+    public void onWindowFocusChanged(boolean hasFocus) {
+        super.onWindowFocusChanged(hasFocus);
+        if (hasFocus) {
+            updateSystemBarsForState();
+        }
+    }
+
+    private void applyFullscreen(boolean enabled) {
+        isFullscreenMode = enabled;
+        if (enabled) {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE);
+        } else {
+            setRequestedOrientation(ActivityInfo.SCREEN_ORIENTATION_UNSPECIFIED);
+        }
+        updateSystemBarsForState();
         ViewCompat.requestApplyInsets(container);
     }
 

@@ -101,7 +101,7 @@ A partir de ese momento basta pedirle al agente: *"Genera este análisis en form
 ## Visor Android (`EMD Viewer`)
 
 ### Instalar el APK listo para usar
-Descarga el último APK (`EMD-Viewer-v0.2.7.apk`) desde **[GitHub Releases](https://github.com/ricardoespinobon/emd/releases/latest)** e instálalo en tu dispositivo Android (Android 8.0 / API 26 o superior).
+Descarga el último APK (`EMD-Viewer-v0.2.8.apk`) desde **[GitHub Releases](https://github.com/ricardoespinobon/emd/releases/latest)** e instálalo en tu dispositivo Android (Android 8.0 / API 26 o superior).
 
 **Funciones en Android:**
 - 100% offline, sin telemetría y sin reportes precargados en el paquete.
@@ -120,7 +120,7 @@ export ANDROID_HOME=/ruta/a/tu/Android/Sdk
 ./scripts/build-apk.sh
 ```
 
-El APK compilado se genera en `out/EMD-Viewer-v0.2.7.apk`.
+El APK compilado se genera en `out/EMD-Viewer-v0.2.8.apk`.
 
 ---
 

@@ -1,7 +1,7 @@
 ---
 name: emd-reports
 description: "Author executive reports, interactive parametric financial models, 16:9 slide decks, and spreadsheet-ready tables in a single .emd file using the EMD v0.2 standard."
-version: 0.2.7
+version: 0.2.8
 license: MIT
 ---
 

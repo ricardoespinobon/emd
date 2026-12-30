@@ -5,7 +5,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 cd "$ROOT"
 
 VERSION="$(grep -E 'versionName\s*=' android/app/build.gradle.kts | sed -E 's/.*"([^"]+)".*/\1/' | head -1)"
-VERSION="${VERSION:-0.2.7}"
+VERSION="${VERSION:-0.2.8}"
 OUT_APK="out/EMD-Viewer-v${VERSION}.apk"
 
 echo "[1/3] Building web bundle (Vite)..."

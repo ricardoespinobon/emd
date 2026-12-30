@@ -101,7 +101,7 @@ Then simply ask your agent: *"Generate this analysis as an EMD report"*.
 ## Android Viewer (`EMD Viewer`)
 
 ### Download the Prebuilt APK
-Grab the latest APK (`EMD-Viewer-v0.2.7.apk`) from **[GitHub Releases](https://github.com/ricardoespinobon/emd/releases/latest)** and install it on Android 8.0 (API 26) or newer.
+Grab the latest APK (`EMD-Viewer-v0.2.8.apk`) from **[GitHub Releases](https://github.com/ricardoespinobon/emd/releases/latest)** and install it on Android 8.0 (API 26) or newer.
 
 **Highlights:**
 - 100% offline, zero telemetry, and zero bundled sample reports inside the APK.
@@ -119,7 +119,7 @@ export ANDROID_HOME=/path/to/your/Android/Sdk
 ./scripts/build-apk.sh
 ```
 
-The built APK is written to `out/EMD-Viewer-v0.2.7.apk`.
+The built APK is written to `out/EMD-Viewer-v0.2.8.apk`.
 
 ---
 
