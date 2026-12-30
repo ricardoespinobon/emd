@@ -179,14 +179,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const hideCosts = process.argv.includes('--hide-costs');
 
   if (!input) {
-    console.error('Usage: npm run export:pdf -- <input.md> [output.pdf] [--mode=report|deck] [--theme=quiet-luxury] [--lang=en|es] [--hide-costs] [--screenshot=screen.png] [--screenshot-mode=report|deck|workbook]');
+    console.error('Usage: npm run export:pdf -- <input.emd|.md> [output.pdf] [--mode=report|deck] [--theme=quiet-luxury] [--lang=en|es] [--hide-costs] [--screenshot=screen.png] [--screenshot-mode=report|deck|workbook]');
     process.exit(2);
   }
 
   const inPath = path.resolve(input);
   const outPath = output
     ? path.resolve(output)
-    : inPath.replace(/\.md$/i, '') + (modeArg === 'deck' ? '_slides' : '') + (themeArg ? `_${themeArg}` : '') + '.pdf';
+    : inPath.replace(/\.(emd|md|markdown)$/i, '') + (modeArg === 'deck' ? '_slides' : '') + (themeArg ? `_${themeArg}` : '') + '.pdf';
   const distDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../dist');
 
   if (!fs.existsSync(path.join(distDir, 'index.html'))) {

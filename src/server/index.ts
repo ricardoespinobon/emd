@@ -17,6 +17,7 @@ const MIME: Record<string, string> = {
   '.png': 'image/png',
   '.json': 'application/json; charset=utf-8',
   '.md': 'text/markdown; charset=utf-8',
+  '.emd': 'text/markdown; charset=utf-8',
 };
 
 function readBody(req: http.IncomingMessage): Promise<string> {
@@ -35,7 +36,7 @@ const server = http.createServer(async (req, res) => {
   try {
     if (pathname === '/api/files' && req.method === 'GET') {
       const files = fs.existsSync(EXAMPLES_DIR)
-        ? fs.readdirSync(EXAMPLES_DIR).filter((f) => f.endsWith('.md')).sort()
+        ? fs.readdirSync(EXAMPLES_DIR).filter((f) => /\.(emd|md)$/i.test(f)).sort()
         : [];
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ files }));

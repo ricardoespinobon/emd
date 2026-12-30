@@ -7,6 +7,6 @@
     <string name="err_print_unavailable">Print service unavailable</string>
     <string name="share_chooser_title">Share %1$s</string>
     <string name="default_print_job">EMD Report</string>
-    <string name="default_doc_name">document.md</string>
-    <string name="default_shared_name">shared.md</string>
+    <string name="default_doc_name">document.emd</string>
+    <string name="default_shared_name">shared.emd</string>
 </resources>

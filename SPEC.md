@@ -1,18 +1,19 @@
 # EMD — Enhanced Markdown Document Standard (v0.2)
 
-An **AI-first** declarative standard layered on **CommonMark / GFM** so any AI (Claude, ChatGPT, Gemini, Hermes, Antigravity, or ETL pipelines) can produce executive reports, parametric financial models, 16:9 slide decks, and structured data sheets in a **single portable `.md` file**, while a local-first viewer renders it in **3 views** (`Report` | `Slides` | `Sheets`), prints to **editorial PDF** (automatic portrait/landscape or 16:9 widescreen), and exports to **real `.xlsx` with live formulas**.
+An **AI-first** declarative standard layered on **CommonMark / GFM** so any AI (Claude, ChatGPT, Gemini, Hermes, Antigravity, or ETL pipelines) can produce executive reports, parametric financial models, 16:9 slide decks, and structured data sheets in a **single portable `.emd` file** (plain UTF-8 Markdown inside), while a local-first viewer renders it in **3 views** (`Report` | `Slides` | `Sheets`), prints to **editorial PDF** (automatic portrait/landscape or 16:9 widescreen), and exports to **real `.xlsx` with live formulas**.
 
 ---
 
 ## Design Principles
 
-1. **Standard `.md` file**: Plain text readable in Git, Obsidian, or any text editor.
-2. **Seamless plain-Markdown compatibility**: Conventional `.md` files without EMD frontmatter open with `0` errors in clean reading mode (responsive GFM tables, external links, `#anchor` TOC links, and Obsidian `[[#Section]]` wikilinks).
-3. **Single source of truth (`emd-dataset` + `emd-scenario`)**: Every figure and assumption is declared once. Tables, charts, KPIs, slides, and Excel sheets reference datasets by `id`.
-4. **Zero manual AI arithmetic**: Totals, subtotals, consolidated sums, margins, and projections are declared as simple formulas evaluated deterministically without `eval`.
-5. **Zero arbitrary HTML/CSS/JS**: In EMD documents, layout, typography, themes, responsive mobile behavior, and pagination live exclusively in the viewer (`quiet-luxury`, `executive-slate`, `editorial-warm`).
-6. **Dual YAML / JSON payloads**: Every `emd-*` fenced block accepts either valid YAML or JSON.
-7. **Three views, one file**: Any `.md` file opens as a **Report**, **16:9 Presentation**, or **Excel-like Sheets**, and exports to PDF and `.xlsx`.
+1. **Dedicated `.emd` extension, plain Markdown inside**: `.emd` gives clean OS file association (opening directly in EMD Viewer without hijacking `.md` from Obsidian/VS Code) while staying 100% plain UTF-8 text readable in Git or any editor (`.gitattributes` maps `*.emd` to Markdown highlighting).
+2. **Narrative-first file ordering**: Because the parser resolves `emd-scenario` and `emd-dataset` blocks across the full document before rendering visuals, authors should place `emd-dataset` and `emd-slides` blocks at the **bottom** of the file so anyone opening it in plain text reads the executive narrative first.
+3. **Seamless plain-Markdown compatibility**: Conventional `.md` files without EMD frontmatter open with `0` errors in clean reading mode (responsive GFM tables, external links, `#anchor` TOC links, and Obsidian `[[#Section]]` wikilinks).
+4. **Single source of truth (`emd-dataset` + `emd-scenario`)**: Every figure and assumption is declared once. Tables, charts, KPIs, slides, and Excel sheets reference datasets by `id`.
+5. **Zero manual AI arithmetic**: Totals, subtotals, consolidated sums, margins, and projections are declared as simple formulas evaluated deterministically without `eval`.
+6. **Zero arbitrary HTML/CSS/JS**: In EMD documents, layout, typography, themes, responsive mobile behavior, and pagination live exclusively in the viewer (`quiet-luxury`, `executive-slate`, `editorial-warm`).
+7. **Dual YAML / JSON payloads**: Every `emd-*` fenced block accepts either valid YAML or JSON.
+8. **Three views, one file**: Any `.emd` file opens as a **Report**, **16:9 Presentation**, or **Excel-like Sheets**, and exports to PDF and `.xlsx`.
 
 ---
 
@@ -308,7 +309,7 @@ Any dataset column, row (`_visibility`), KPI item, table, chart, or callout can 
 
 ## 6. Fail-Closed Validation Codes
 
-`npm run validate -- file.md` and all CLI exporters abort before output if any error code is emitted by `src/core/parser.ts`:
+`npm run validate -- file.emd` and all CLI exporters abort before output if any error code is emitted by `src/core/parser.ts`:
 
 - `FORBIDDEN_RAW_HTML`: Raw HTML tags embedded in EMD mode.
 - `FRONTMATTER_YAML_ERROR` / `BLOCK_PARSE_ERROR`: Invalid YAML or JSON in frontmatter or an `emd-*` block.

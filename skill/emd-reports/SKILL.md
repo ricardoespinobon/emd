@@ -1,7 +1,7 @@
 ---
 name: emd-reports
-description: "Author executive reports, interactive parametric financial models, 16:9 slide decks, and spreadsheet-ready tables in a single Markdown file using the EMD v0.2 standard."
-version: 0.2.6
+description: "Author executive reports, interactive parametric financial models, 16:9 slide decks, and spreadsheet-ready tables in a single .emd file using the EMD v0.2 standard."
+version: 0.2.7
 license: MIT
 ---
 
@@ -9,7 +9,7 @@ license: MIT
 
 Use this skill whenever the user asks for an executive report, P&L statement, parametric financial model with levers/scenarios, slide presentation, with/without-costs itinerary, or analytical table in **EMD (Enhanced Markdown Document)** format.
 
-Write all human-readable titles, labels, and narrative text in the **same language the user is using**. Your output must be a **single self-contained `.md` file** that any EMD viewer (web, desktop, or Android app) can render across three views (`Report` | `Slides` | `Sheets`), print to editorial PDF, and export to `.xlsx` with live formulas.
+Write all human-readable titles, labels, and narrative text in the **same language the user is using**. Your output must be a **single self-contained `.emd` file** (plain UTF-8 Markdown inside) that any EMD viewer (web, desktop, or Android app) can render across three views (`Report` | `Slides` | `Sheets`), print to editorial PDF, and export to `.xlsx` with live formulas.
 
 ---
 
@@ -27,6 +27,8 @@ Write all human-readable titles, labels, and narrative text in the **same langua
    - Use `null` for missing numeric cells (displays as `—`), never `"N/A"`.
 7. **`donut` charts:** Must have **exactly 1 series** in `series`.
 8. **Wide tables:** Set `orientation: landscape` on `emd-table` whenever a table has **≥ 6 numeric/currency columns**.
+9. **Narrative-first file ordering:** Place `emd-dataset` and `emd-slides` blocks at the **bottom** of the `.emd` file (as a data appendix). The EMD parser resolves all datasets before rendering visuals, and putting data blocks last keeps the executive narrative readable first even in plain text.
+10. **File extension:** Save generated EMD reports with the **`.emd`** extension (e.g., `Monthly_PnL_2026-11.emd`) so operating systems open them directly in EMD Viewer without colliding with plain `.md` notes.
 
 ---
 
@@ -208,7 +210,7 @@ When a document may be shared without pricing (e.g., travel itineraries, operati
 If the EMD CLI is available in your environment, always validate before delivering:
 
 ```bash
-npm run validate -- path/to/report.md
+npm run validate -- path/to/report.emd
 ```
 
 Verify all 6 items:

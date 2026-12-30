@@ -532,7 +532,7 @@ export function parseEmdDocument(
       // Remove leading H1 from body so it isn't duplicated under the header
       body = body.replace(/^\s*#\s+.+?\n+/, '');
     } else if (opts?.fileName) {
-      frontmatter.title = opts.fileName.replace(/\.(md|markdown)$/i, '').replace(/[_-]+/g, ' ');
+      frontmatter.title = opts.fileName.replace(/\.(emd|md|markdown)$/i, '').replace(/[_-]+/g, ' ');
     } else {
       frontmatter.title = 'Documento Markdown';
     }

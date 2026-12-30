@@ -182,7 +182,7 @@ export const App: React.FC = () => {
     }
     if (win.__EMD_SOURCE__) {
       setRawMd(win.__EMD_SOURCE__);
-      setFileName('report.md');
+      setFileName('report.emd');
       return;
     }
 
@@ -338,7 +338,10 @@ export const App: React.FC = () => {
   const handleShareMarkdown = async () => {
     if (!rawMd) return;
     setMenuOpen(false);
-    const name = fileName.endsWith('.md') ? fileName : `${fileName || t('defaultReportBase')}.md`;
+    const defaultExt = doc?.isPlainMarkdown ? '.md' : '.emd';
+    const name = /\.(emd|md|markdown)$/i.test(fileName)
+      ? fileName
+      : `${fileName || t('defaultReportBase')}${defaultExt}`;
     if (android) {
       android.hapticTick();
       android.shareTextFile(name, rawMd, 'text/markdown');
@@ -367,7 +370,7 @@ export const App: React.FC = () => {
     if (!doc || !hasDatasets) return;
     setMenuOpen(false);
     const bytes = await buildWorkbookBuffer(doc, { hideCosts, locale });
-    const base = (fileName || t('defaultReportBase')).replace(/\.md$/i, '');
+    const base = (fileName || t('defaultReportBase')).replace(/\.(emd|md|markdown)$/i, '');
     const suffix = hideCosts ? (locale === 'es' ? '_sin_costos' : '_no_costs') : '';
     const outName = `${base}${suffix}.xlsx`;
 
@@ -433,7 +436,7 @@ export const App: React.FC = () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      const base = (fileName || t('defaultReportBase')).replace(/\.md$/i, '');
+      const base = (fileName || t('defaultReportBase')).replace(/\.(emd|md|markdown)$/i, '');
       const costSuffix = hideCosts ? (locale === 'es' ? '_sin_costos' : '_no_costs') : '';
       a.download = `${base}_${theme}${pdfMode === 'deck' ? '_slides' : ''}${costSuffix}.pdf`;
       a.click();
@@ -487,7 +490,7 @@ export const App: React.FC = () => {
         onDrop={(e) => {
           e.preventDefault();
           const file = e.dataTransfer.files?.[0];
-          if (file && (file.name.endsWith('.md') || file.name.endsWith('.markdown'))) {
+          if (file && /\.(emd|md|markdown)$/i.test(file.name)) {
             handleFileUpload(file);
           }
         }}
@@ -512,7 +515,7 @@ export const App: React.FC = () => {
             <input
               ref={fileInputRef}
               type="file"
-              accept=".md,.markdown,text/markdown,text/plain"
+              accept=".emd,.md,.markdown,text/markdown,text/plain"
               style={{ display: 'none' }}
               onChange={(e) => {
                 const f = e.target.files?.[0];
@@ -932,7 +935,7 @@ export const App: React.FC = () => {
                           showToast(f);
                         }}
                       >
-                        <strong>{f.replace(/\.md$/i, '').replace(/_/g, ' ')}</strong>
+                        <strong>{f.replace(/\.(emd|md|markdown)$/i, '').replace(/_/g, ' ')}</strong>
                         <span>{f}</span>
                       </button>
                     ))}

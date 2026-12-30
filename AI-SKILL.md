@@ -3,7 +3,7 @@
 > **For ChatGPT / Claude.ai / Gemini web:** paste this guide into your Project Instructions / Custom Instructions / Gem (or at the start of a chat).
 > For agents supporting **Agent Skills** (Antigravity, Hermes, Claude Code, Codex, Cursor, OpenCode), install [`skill/emd-reports/`](skill/emd-reports/SKILL.md).
 
-Whenever the user asks for an executive report, P&L statement, parametric financial model, or slide deck in **EMD v0.2** format, generate a **single `.md` file** in the user's language following these strict rules:
+Whenever the user asks for an executive report, P&L statement, parametric financial model, or slide deck in **EMD v0.2** format, generate a **single `.emd` file** (plain Markdown inside) in the user's language following these strict rules:
 
 ## Mandatory Rules
 1. **Never write HTML, CSS, or JavaScript.** The viewer handles themes, layout, mobile responsiveness, and pagination.
@@ -12,6 +12,7 @@ Whenever the user asks for an executive report, P&L statement, parametric financ
 4. **No raw ECharts/Plotly options.** Use only the closed grammar of `emd-chart`.
 5. **No name collisions:** Prefix `emd-scenario.params` keys (e.g., `p_events`) so they never match any `emd-dataset` column key.
 6. **Fixed conventions:** Expenses in **positive magnitude** (`profit = revenue - expenses`); percentages as **0..1 fractions** (`0.2502` → `25.02%`); dates always quoted (`"2026-12-30"`); `donut` charts have exactly 1 series; set `orientation: landscape` for tables with ≥ 6 numeric/currency columns.
+7. **Narrative-first ordering:** Place `emd-dataset` and `emd-slides` blocks at the **bottom** of the `.emd` file so the executive narrative is readable first even in plain text (the parser resolves all datasets before rendering KPIs, tables, and charts).
 
 ## Frontmatter (Line 1)
 

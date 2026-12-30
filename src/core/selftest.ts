@@ -187,4 +187,45 @@ const formulaVal = sumSheet.getCell('B5').value as { formula?: string; result?: 
 assert.equal(formulaVal.formula, '3 * Assumptions!$B$5');
 assert.equal(formulaVal.result, 300);
 
-console.log('ALL v0.2 SELFTESTS PASSED (formatting, P&L ratios, scenarios, sensitivity, collision check, HTML rejection, plain MD, i18n, xlsx private-col formulas)');
+// 8. Narrative-first layout: datasets & slides declared at the bottom resolve cleanly
+const bottomDataDoc = parseEmdDocument(
+  `---
+emd: "0.2"
+profile: report
+title: "Narrative First"
+currency: USD
+---
+
+## Executive Summary
+
+Readable narrative comes first when opened in plain text.
+
+\`\`\`emd-kpi
+items:
+  - { label: "Net", dataset: rev, row: tot, column: net, format: currency }
+\`\`\`
+
+\`\`\`emd-table
+dataset: rev
+title: "Breakdown"
+\`\`\`
+
+\`\`\`emd-dataset
+id: rev
+columns:
+  - { key: name, label: "Name", type: text }
+  - { key: gross, label: "Gross", type: currency }
+  - { key: cost, label: "Cost", type: currency }
+  - { key: net, label: "Net", type: currency, formula: "gross - cost" }
+rows:
+  - { _id: a, name: "Alpha", gross: 500, cost: 200 }
+  - { _id: tot, _kind: total, name: "Total", _rowFormula: "SUM(a)" }
+\`\`\`
+`,
+  undefined,
+  { fileName: 'Narrative_First.emd' }
+);
+assert.equal(bottomDataDoc.issues.filter((i) => i.level === 'error').length, 0);
+assert.equal(bottomDataDoc.datasets.rev.rowById.tot.values.net, 300);
+
+console.log('ALL v0.2 SELFTESTS PASSED (formatting, P&L ratios, scenarios, sensitivity, collision check, HTML rejection, plain MD, i18n, xlsx private-col formulas, narrative-first .emd)');

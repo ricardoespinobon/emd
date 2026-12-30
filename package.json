@@ -1,6 +1,6 @@
 {
   "name": "emd",
-  "version": "0.2.6",
+  "version": "0.2.7",
   "description": "Enhanced Markdown Document (EMD) v0.2 — AI-first declarative Markdown standard with interactive charts, live scenarios, 16:9 slides, editorial PDF, live-formula Excel (.xlsx), AI skill, and bilingual (EN/ES) web & Android viewer.",
   "license": "MIT",
   "repository": {

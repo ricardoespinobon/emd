@@ -249,7 +249,7 @@ public class MainActivity extends AppCompatActivity {
                 String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
                 if (sharedText != null && !sharedText.trim().isEmpty()) {
                     String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
-                    queueDocument(subject != null && !subject.isEmpty() ? subject + ".md" : getString(R.string.default_shared_name), sharedText);
+                    queueDocument(subject != null && !subject.isEmpty() ? subject + ".emd" : getString(R.string.default_shared_name), sharedText);
                 }
             }
         }
@@ -323,7 +323,7 @@ public class MainActivity extends AppCompatActivity {
         if (path.endsWith(".svg")) return "image/svg+xml";
         if (path.endsWith(".png")) return "image/png";
         if (path.endsWith(".json")) return "application/json";
-        if (path.endsWith(".md")) return "text/markdown";
+        if (path.endsWith(".md") || path.endsWith(".emd")) return "text/markdown";
         return "application/octet-stream";
     }
 

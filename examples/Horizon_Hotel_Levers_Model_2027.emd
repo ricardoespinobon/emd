@@ -17,6 +17,10 @@ page:
 toc: false
 ---
 
+## Model Thesis
+
+This file showcases **EMD v0.2** interactive financial modeling: move any slider in the assumptions panel (or switch between **Conservative**, **Base**, and **Optimistic** cases) and watch KPIs, tables, charts, 16:9 slides, and exported `.xlsx` formulas update from the exact same source of truth.
+
 ```emd-scenario
 id: horizon_model
 title: "Assumptions & Levers — Horizon Hotel 2027"
@@ -85,44 +89,6 @@ cases:
     label: "Optimistic"
     overrides: { p_events: 104, p_avg_ticket: 24000, p_lodging_ratio: 0.70, p_var_cost: 0.50, p_fixed_savings: 145000 }
 ```
-
-```emd-dataset
-id: line_projection
-label: "2027 Projection by Operating Line (USD)"
-columns:
-  - { key: line, label: "Operating line", type: text }
-  - { key: w_ev, label: "Ev. Factor", type: number, decimals: 2, visibility: private }
-  - { key: w_rm, label: "Rm. Factor", type: number, decimals: 2, visibility: private }
-  - { key: f_base, label: "Fixed Base", type: currency, visibility: private }
-  - { key: revenue, label: "Revenue", type: currency, formula: "w_ev * p_events * p_avg_ticket + w_rm * p_events * p_avg_ticket * p_lodging_ratio" }
-  - { key: expenses, label: "Expenses", type: currency, formula: "w_ev * revenue * p_var_cost + w_rm * revenue * 0.22 + IF(f_base > 0, f_base - p_fixed_savings, 0)" }
-  - { key: operating_income, label: "Operating Income", type: currency, formula: "revenue - expenses" }
-  - { key: margin, label: "Margin", type: percent, formula: "IF(revenue == 0, 0, operating_income / revenue)" }
-rows:
-  - { _id: r_ev, line: "Events & production", w_ev: 1, w_rm: 0, f_base: 0 }
-  - { _id: r_rm, line: "Event-linked lodging (42 rooms)", w_ev: 0, w_rm: 1, f_base: 0 }
-  - { _id: r_fx, line: "Fixed overhead (net of savings)", w_ev: 0, w_rm: 0, f_base: 920000 }
-  - { _id: tot, _kind: total, line: "Annual Operating Income", _rowFormula: "SUM(r_ev, r_rm, r_fx)" }
-```
-
-```emd-dataset
-id: savings_breakdown
-label: "Off-Event Savings Plan Breakdown (USD/yr)"
-columns:
-  - { key: item, label: "Cost item", type: text }
-  - { key: annual_saving, label: "Estimated saving", type: currency }
-rows:
-  - { _id: a1, item: "Weekday fixed staffing shifts", annual_saving: 48000 }
-  - { _id: a2, item: "Low-demand restaurant schedule", annual_saving: 32000 }
-  - { _id: a3, item: "Zoned HVAC & energy controls", annual_saving: 29000 }
-  - { _id: a4, item: "Scheduled preventive maintenance", annual_saving: 21000 }
-  - { _id: a5, item: "On-demand linen & consumables", annual_saving: 15000 }
-  - { _id: a_tot, _kind: total, item: "Identified potential", _rowFormula: "SUM(a1, a2, a3, a4, a5)" }
-```
-
-## Model Thesis
-
-This file showcases **EMD v0.2** interactive financial modeling: move any slider in the assumptions panel (or switch between **Conservative**, **Base**, and **Optimistic** cases) and watch KPIs, tables, charts, 16:9 slides, and exported `.xlsx` formulas update from the exact same source of truth.
 
 ```emd-kpi
 items:
@@ -205,6 +171,40 @@ source: "Demo operating plan"
 type: decision
 title: "Strategic priority"
 body: "Annual event volume and average revenue per event explain over **70% of profit variance**. Protecting booking velocity and capturing event-linked room nights outweighs marginal discounting."
+```
+
+```emd-dataset
+id: line_projection
+label: "2027 Projection by Operating Line (USD)"
+columns:
+  - { key: line, label: "Operating line", type: text }
+  - { key: w_ev, label: "Ev. Factor", type: number, decimals: 2, visibility: private }
+  - { key: w_rm, label: "Rm. Factor", type: number, decimals: 2, visibility: private }
+  - { key: f_base, label: "Fixed Base", type: currency, visibility: private }
+  - { key: revenue, label: "Revenue", type: currency, formula: "w_ev * p_events * p_avg_ticket + w_rm * p_events * p_avg_ticket * p_lodging_ratio" }
+  - { key: expenses, label: "Expenses", type: currency, formula: "w_ev * revenue * p_var_cost + w_rm * revenue * 0.22 + IF(f_base > 0, f_base - p_fixed_savings, 0)" }
+  - { key: operating_income, label: "Operating Income", type: currency, formula: "revenue - expenses" }
+  - { key: margin, label: "Margin", type: percent, formula: "IF(revenue == 0, 0, operating_income / revenue)" }
+rows:
+  - { _id: r_ev, line: "Events & production", w_ev: 1, w_rm: 0, f_base: 0 }
+  - { _id: r_rm, line: "Event-linked lodging (42 rooms)", w_ev: 0, w_rm: 1, f_base: 0 }
+  - { _id: r_fx, line: "Fixed overhead (net of savings)", w_ev: 0, w_rm: 0, f_base: 920000 }
+  - { _id: tot, _kind: total, line: "Annual Operating Income", _rowFormula: "SUM(r_ev, r_rm, r_fx)" }
+```
+
+```emd-dataset
+id: savings_breakdown
+label: "Off-Event Savings Plan Breakdown (USD/yr)"
+columns:
+  - { key: item, label: "Cost item", type: text }
+  - { key: annual_saving, label: "Estimated saving", type: currency }
+rows:
+  - { _id: a1, item: "Weekday fixed staffing shifts", annual_saving: 48000 }
+  - { _id: a2, item: "Low-demand restaurant schedule", annual_saving: 32000 }
+  - { _id: a3, item: "Zoned HVAC & energy controls", annual_saving: 29000 }
+  - { _id: a4, item: "Scheduled preventive maintenance", annual_saving: 21000 }
+  - { _id: a5, item: "On-demand linen & consumables", annual_saving: 15000 }
+  - { _id: a_tot, _kind: total, item: "Identified potential", _rowFormula: "SUM(a1, a2, a3, a4, a5)" }
 ```
 
 ```emd-slides

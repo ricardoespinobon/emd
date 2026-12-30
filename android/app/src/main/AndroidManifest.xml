@@ -20,20 +20,22 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
-            <!-- 1. Visor predeterminado para MIME types de Markdown -->
+            <!-- 1. Default viewer for EMD & Markdown MIME types -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="content" />
                 <data android:scheme="file" />
+                <data android:mimeType="text/emd" />
+                <data android:mimeType="application/x-emd" />
                 <data android:mimeType="text/markdown" />
                 <data android:mimeType="text/x-markdown" />
                 <data android:mimeType="application/markdown" />
                 <data android:mimeType="application/x-markdown" />
             </intent-filter>
 
-            <!-- 2. Visor por extensión .md / .markdown (incluye archivos con múltiples puntos) -->
+            <!-- 2. Default viewer by .emd / .md / .markdown extension -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />
@@ -42,12 +44,14 @@
                 <data android:scheme="file" />
                 <data android:host="*" />
                 <data android:mimeType="*/*" />
+                <data android:pathSuffix=".emd" />
+                <data android:pathSuffix=".EMD" />
                 <data android:pathSuffix=".md" />
                 <data android:pathSuffix=".MD" />
                 <data android:pathSuffix=".markdown" />
             </intent-filter>
 
-            <!-- 3. Apps que abren .md como text/plain o application/octet-stream (Telegram, Files, Drive) -->
+            <!-- 3. Apps opening .emd/.md as text/plain or application/octet-stream (Telegram, Files, Drive) -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
                 <category android:name="android.intent.category.DEFAULT" />

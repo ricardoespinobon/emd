@@ -11,7 +11,7 @@ async function main() {
   const locale = langArg === 'es' ? 'es' : 'en';
 
   if (!input) {
-    console.error('Usage: npm run export:xlsx -- <input.md> [output.xlsx] [--hide-costs] [--lang=en|es]');
+    console.error('Usage: npm run export:xlsx -- <input.emd|.md> [output.xlsx] [--hide-costs] [--lang=en|es]');
     process.exit(2);
   }
 
@@ -29,7 +29,7 @@ async function main() {
   const costSuffix = hideCosts ? (locale === 'es' ? '_sin_costos' : '_no_costs') : '';
   const outPath = output
     ? path.resolve(output)
-    : inPath.replace(/\.md$/i, '') + `${costSuffix}.xlsx`;
+    : inPath.replace(/\.(emd|md|markdown)$/i, '') + `${costSuffix}.xlsx`;
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, bytes);

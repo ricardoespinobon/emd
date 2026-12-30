@@ -7,6 +7,6 @@
     <string name="err_print_unavailable">Servicio de impresión no disponible</string>
     <string name="share_chooser_title">Compartir %1$s</string>
     <string name="default_print_job">Reporte EMD</string>
-    <string name="default_doc_name">documento.md</string>
-    <string name="default_shared_name">compartido.md</string>
+    <string name="default_doc_name">documento.emd</string>
+    <string name="default_shared_name">compartido.emd</string>
 </resources>
