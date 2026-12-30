@@ -10,6 +10,7 @@ import type {
   ParsedEmdDocument,
 } from '../core/types';
 import { getAndroidBridge } from '../core/android-bridge';
+import { useI18n, type I18nKey } from '../core/i18n';
 import { EmdChart } from './EmdChart';
 import { EmdTable } from './EmdTable';
 import { EmdKpi } from './EmdKpi';
@@ -22,13 +23,20 @@ interface Props {
   isPrintMode?: boolean;
 }
 
-function buildAutoSlides(doc: ParsedEmdDocument): EmdSlideDef[] {
+function buildAutoSlides(
+  doc: ParsedEmdDocument,
+  t: (key: I18nKey, vars?: Record<string, string | number>) => string
+): EmdSlideDef[] {
   const slides: EmdSlideDef[] = [
     {
       layout: 'title',
       title: doc.frontmatter.title,
       subtitle: doc.frontmatter.subtitle,
-      meta: [doc.frontmatter.period, doc.frontmatter.date ? `Corte: ${doc.frontmatter.date}` : '', doc.frontmatter.author]
+      meta: [
+        doc.frontmatter.period,
+        doc.frontmatter.date ? t('deckAutoDatePrefix', { date: doc.frontmatter.date }) : '',
+        doc.frontmatter.author,
+      ]
         .filter(Boolean)
         .join(' · '),
     },
@@ -42,13 +50,13 @@ function buildAutoSlides(doc: ParsedEmdDocument): EmdSlideDef[] {
     if (blk.kind === 'kpi') {
       slides.push({
         layout: 'kpi',
-        title: 'Indicadores clave',
+        title: t('deckAutoKpiTitle'),
         kpiIndex: kpiIdx++,
       });
     } else if (blk.kind === 'table') {
       slides.push({
         layout: 'table',
-        title: blk.data.title || 'Tabla de datos',
+        title: blk.data.title || t('deckAutoTableTitle'),
         subtitle: blk.data.caption,
         tableIndex: tableIdx++,
         visibility: blk.data.visibility,
@@ -80,6 +88,7 @@ export const EmdDeckView: React.FC<Props> = ({
   hideCosts = false,
   isPrintMode = false,
 }) => {
+  const { t } = useI18n();
   const [currentIdx, setCurrentIdx] = useState(0);
   const [showNotes, setShowNotes] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -154,9 +163,9 @@ export const EmdDeckView: React.FC<Props> = ({
   );
 
   const slides = useMemo(() => {
-    const raw = doc.slidesBlock?.slides?.length ? doc.slidesBlock.slides : buildAutoSlides(doc);
+    const raw = doc.slidesBlock?.slides?.length ? doc.slidesBlock.slides : buildAutoSlides(doc, t);
     return raw.filter((s) => !(hideCosts && s.visibility === 'cost') && s.visibility !== 'private');
-  }, [doc, hideCosts]);
+  }, [doc, hideCosts, t]);
 
   const safeIdx = Math.min(currentIdx, Math.max(slides.length - 1, 0));
 
@@ -209,7 +218,7 @@ export const EmdDeckView: React.FC<Props> = ({
           {slide.layout === 'title' && (
             <div className="emd-slide-hero-inner">
               <div className="emd-slide-kicker">
-                {doc.frontmatter.confidentiality || 'Presentación Ejecutiva'} · EMD {doc.frontmatter.emd}
+                {doc.frontmatter.confidentiality || t('deckDefaultKicker')} · EMD {doc.frontmatter.emd}
               </div>
               <h1 className="emd-slide-hero-title">{slide.title}</h1>
               {slide.subtitle && <p className="emd-slide-hero-subtitle">{slide.subtitle}</p>}
@@ -220,7 +229,7 @@ export const EmdDeckView: React.FC<Props> = ({
 
           {slide.layout === 'section' && (
             <div className="emd-slide-hero-inner">
-              <div className="emd-slide-kicker">Sección</div>
+              <div className="emd-slide-kicker">{t('deckSectionKicker')}</div>
               <h1 className="emd-slide-hero-title">{slide.title}</h1>
               {slide.subtitle && <p className="emd-slide-hero-subtitle">{slide.subtitle}</p>}
             </div>
@@ -348,7 +357,7 @@ export const EmdDeckView: React.FC<Props> = ({
 
           {slide.layout === 'closing' && (
             <div className="emd-slide-hero-inner">
-              <div className="emd-slide-kicker">Siguientes pasos</div>
+              <div className="emd-slide-kicker">{t('deckClosingKicker')}</div>
               <h1 className="emd-slide-hero-title">{slide.title}</h1>
               <div className="emd-slide-hero-rule" />
               {slide.bullets && (
@@ -410,7 +419,7 @@ export const EmdDeckView: React.FC<Props> = ({
             className="emd-fs-btn"
             disabled={safeIdx === 0}
             onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
-            aria-label="Lámina anterior"
+            aria-label={t('deckPrevAria')}
           >
             <ChevronLeft size={16} />
           </button>
@@ -422,7 +431,7 @@ export const EmdDeckView: React.FC<Props> = ({
             className="emd-fs-btn"
             disabled={safeIdx >= slides.length - 1}
             onClick={() => setCurrentIdx((i) => Math.min(slides.length - 1, i + 1))}
-            aria-label="Siguiente lámina"
+            aria-label={t('deckNextAria')}
           >
             <ChevronRight size={16} />
           </button>
@@ -430,9 +439,9 @@ export const EmdDeckView: React.FC<Props> = ({
             type="button"
             className="emd-fs-btn emd-fs-exit"
             onClick={exitFullscreen}
-            aria-label="Salir de pantalla completa"
+            aria-label={t('deckExitFsAria')}
           >
-            <Minimize2 size={14} /> Salir
+            <Minimize2 size={14} /> {t('deckExitFsBtn')}
           </button>
         </div>
       </div>
@@ -453,7 +462,7 @@ export const EmdDeckView: React.FC<Props> = ({
             disabled={safeIdx === 0}
             onClick={() => setCurrentIdx((i) => Math.max(0, i - 1))}
           >
-            <ChevronLeft size={15} /> Anterior
+            <ChevronLeft size={15} /> {t('deckPrevBtn')}
           </button>
           <span className="emd-deck-counter">
             <strong>{safeIdx + 1}</strong> / {slides.length}
@@ -464,7 +473,7 @@ export const EmdDeckView: React.FC<Props> = ({
             disabled={safeIdx >= slides.length - 1}
             onClick={() => setCurrentIdx((i) => Math.min(slides.length - 1, i + 1))}
           >
-            Siguiente <ChevronRight size={15} />
+            {t('deckNextBtn')} <ChevronRight size={15} />
           </button>
         </div>
 
@@ -487,18 +496,18 @@ export const EmdDeckView: React.FC<Props> = ({
               className={`emd-btn ${showNotes ? 'emd-btn-active' : ''}`}
               onClick={() => setShowNotes((v) => !v)}
             >
-              <StickyNote size={14} /> Notas
+              <StickyNote size={14} /> {t('deckNotesBtn')}
             </button>
           )}
           <button type="button" className="emd-btn emd-btn-primary" onClick={toggleFullscreen}>
-            <Maximize2 size={14} /> Pantalla completa
+            <Maximize2 size={14} /> {t('deckFullscreenBtn')}
           </button>
         </div>
       </div>
 
       {showNotes && activeSlide?.notes && (
         <div className="emd-deck-notes emd-no-print">
-          <strong>Notas del ponente:</strong> {activeSlide.notes}
+          <strong>{t('deckPresenterNotes')}</strong> {activeSlide.notes}
         </div>
       )}
     </div>

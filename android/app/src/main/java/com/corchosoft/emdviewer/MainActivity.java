@@ -42,6 +42,7 @@ import java.io.FileOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 
 public class MainActivity extends AppCompatActivity {
 
@@ -167,7 +168,7 @@ public class MainActivity extends AppCompatActivity {
                 } catch (Exception e) {
                     Toast.makeText(
                             MainActivity.this,
-                            "No se pudo abrir el enlace: " + uri.toString(),
+                            getString(R.string.err_open_link, uri.toString()),
                             Toast.LENGTH_SHORT
                     ).show();
                 }
@@ -248,7 +249,7 @@ public class MainActivity extends AppCompatActivity {
                 String sharedText = intent.getStringExtra(Intent.EXTRA_TEXT);
                 if (sharedText != null && !sharedText.trim().isEmpty()) {
                     String subject = intent.getStringExtra(Intent.EXTRA_SUBJECT);
-                    queueDocument(subject != null && !subject.isEmpty() ? subject + ".md" : "compartido.md", sharedText);
+                    queueDocument(subject != null && !subject.isEmpty() ? subject + ".md" : getString(R.string.default_shared_name), sharedText);
                 }
             }
         }
@@ -264,7 +265,7 @@ public class MainActivity extends AppCompatActivity {
             }
         } catch (Exception e) {
             runOnUiThread(() ->
-                    Toast.makeText(this, "No se pudo leer el archivo: " + e.getMessage(), Toast.LENGTH_SHORT).show());
+                    Toast.makeText(this, getString(R.string.err_read_file, String.valueOf(e.getMessage())), Toast.LENGTH_SHORT).show());
         }
     }
 
@@ -278,7 +279,7 @@ public class MainActivity extends AppCompatActivity {
 
     private void deliverPendingDocument() {
         if (!pageReady || pendingDocContent == null) return;
-        final String name = pendingDocName != null ? pendingDocName : "documento.md";
+        final String name = pendingDocName != null ? pendingDocName : getString(R.string.default_doc_name);
         final String content = pendingDocContent;
         pendingDocName = null;
         pendingDocContent = null;
@@ -302,7 +303,7 @@ public class MainActivity extends AppCompatActivity {
             }
         }
         String last = uri.getLastPathSegment();
-        return (last != null && !last.isEmpty()) ? last : "documento.md";
+        return (last != null && !last.isEmpty()) ? last : getString(R.string.default_doc_name);
     }
 
     private static String readUtf8(InputStream in) throws IOException {
@@ -329,7 +330,7 @@ public class MainActivity extends AppCompatActivity {
     private void shareFileBytes(String rawFileName, byte[] data, String mimeType) {
         try {
             String safeName = rawFileName.replaceAll("[^a-zA-Z0-9._-]", "_");
-            if (safeName.isEmpty()) safeName = "documento.md";
+            if (safeName.isEmpty()) safeName = getString(R.string.default_doc_name);
             File dir = new File(getCacheDir(), "shared");
             if (!dir.exists()) dir.mkdirs();
             File outFile = new File(dir, safeName);
@@ -347,9 +348,9 @@ public class MainActivity extends AppCompatActivity {
             shareIntent.putExtra(Intent.EXTRA_STREAM, uri);
             shareIntent.putExtra(Intent.EXTRA_SUBJECT, safeName);
             shareIntent.addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION);
-            startActivity(Intent.createChooser(shareIntent, "Compartir " + safeName));
+            startActivity(Intent.createChooser(shareIntent, getString(R.string.share_chooser_title, safeName)));
         } catch (Exception e) {
-            Toast.makeText(this, "Error al compartir: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+            Toast.makeText(this, getString(R.string.err_share_file, String.valueOf(e.getMessage())), Toast.LENGTH_SHORT).show();
         }
     }
 
@@ -357,6 +358,11 @@ public class MainActivity extends AppCompatActivity {
         @JavascriptInterface
         public boolean isAndroid() {
             return true;
+        }
+
+        @JavascriptInterface
+        public String getDeviceLocale() {
+            return Locale.getDefault().toLanguageTag();
         }
 
         @JavascriptInterface
@@ -384,10 +390,10 @@ public class MainActivity extends AppCompatActivity {
             runOnUiThread(() -> {
                 PrintManager pm = (PrintManager) getSystemService(Context.PRINT_SERVICE);
                 if (pm == null) {
-                    Toast.makeText(MainActivity.this, "Servicio de impresión no disponible", Toast.LENGTH_SHORT).show();
+                    Toast.makeText(MainActivity.this, getString(R.string.err_print_unavailable), Toast.LENGTH_SHORT).show();
                     return;
                 }
-                String jobName = (title != null && !title.trim().isEmpty()) ? title.trim() : "Reporte EMD";
+                String jobName = (title != null && !title.trim().isEmpty()) ? title.trim() : getString(R.string.default_print_job);
                 PrintDocumentAdapter adapter = webView.createPrintDocumentAdapter(jobName);
                 PrintAttributes attrs = new PrintAttributes.Builder()
                         .setMediaSize(PrintAttributes.MediaSize.NA_LETTER)

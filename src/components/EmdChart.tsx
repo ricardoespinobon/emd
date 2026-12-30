@@ -2,6 +2,7 @@ import React, { useEffect, useRef } from 'react';
 import * as echarts from 'echarts';
 import type { ComputedDataset, EmdChartDef, EmdThemeId } from '../core/types';
 import { formatAxisTick, formatValue } from '../core/format';
+import { useI18n } from '../core/i18n';
 
 const THEME_PALETTES: Record<EmdThemeId, { colors: string[]; ink: string; muted: string; grid: string; neg: string }> = {
   'quiet-luxury': {
@@ -73,6 +74,7 @@ export const EmdChart: React.FC<Props> = ({
   hideCosts = false,
   heightPx,
 }) => {
+  const { t } = useI18n();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const instanceRef = useRef<echarts.ECharts | null>(null);
 
@@ -394,7 +396,7 @@ export const EmdChart: React.FC<Props> = ({
         className="emd-chart-canvas"
         style={{ height: `${height}px` }}
       />
-      {chart.source && <div className="emd-chart-source">Fuente: {chart.source}</div>}
+      {chart.source && <div className="emd-chart-source">{t('sourcePrefix', { source: chart.source })}</div>}
     </section>
   );
 };

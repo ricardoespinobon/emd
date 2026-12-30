@@ -62,6 +62,7 @@ const server = http.createServer(async (req, res) => {
         theme?: EmdThemeId;
         mode?: 'report' | 'deck';
         hideCosts?: boolean;
+        lang?: 'en' | 'es';
         paramOverrides?: Record<string, number>;
       };
       const pdf = await renderMarkdownToPdfBuffer({
@@ -70,6 +71,7 @@ const server = http.createServer(async (req, res) => {
         theme: body.theme,
         mode: body.mode,
         hideCosts: body.hideCosts,
+        lang: body.lang,
         paramOverrides: body.paramOverrides,
       });
       res.writeHead(200, {
@@ -95,10 +97,10 @@ const server = http.createServer(async (req, res) => {
     res.end('Not found');
   } catch (err) {
     res.writeHead(500, { 'Content-Type': 'text/plain; charset=utf-8' });
-    res.end((err as Error).message || 'Error interno');
+    res.end((err as Error).message || 'Internal error');
   }
 });
 
 server.listen(PORT, '127.0.0.1', () => {
-  console.log(`EMD Report Studio escuchando en http://127.0.0.1:${PORT}`);
+  console.log(`EMD Viewer listening at http://127.0.0.1:${PORT}`);
 });

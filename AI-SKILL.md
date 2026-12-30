@@ -1,95 +1,95 @@
-# Guía rápida para AIs: Cómo escribir reportes en estándar EMD v0.2
+# AI Authoring Quick Guide: EMD v0.2 Standard
 
-> **Uso rápido en ChatGPT / Claude.ai / Gemini web:** pega este documento en las instrucciones de tu Proyecto/Gem o al inicio de la conversación.
-> Si usas un agente compatible con **Agent Skills** (Antigravity, Hermes, Claude Code, Codex, Cursor, OpenCode), instala la carpeta [`skill/emd-reports/`](skill/emd-reports/SKILL.md).
+> **For ChatGPT / Claude.ai / Gemini web:** paste this guide into your Project Instructions / Custom Instructions / Gem (or at the start of a chat).
+> For agents supporting **Agent Skills** (Antigravity, Hermes, Claude Code, Codex, Cursor, OpenCode), install [`skill/emd-reports/`](skill/emd-reports/SKILL.md).
 
-Cuando el usuario pida un reporte, estado de resultados, modelo financiero con palancas o presentación en formato **EMD v0.2**, genera un **único archivo `.md`** siguiendo estrictamente estas reglas:
+Whenever the user asks for an executive report, P&L statement, parametric financial model, or slide deck in **EMD v0.2** format, generate a **single `.md` file** in the user's language following these strict rules:
 
-## Reglas obligatorias
-1. **Nunca escribas HTML, CSS ni JavaScript.** Toda la estética, los temas y la paginación los resuelve el visor.
-2. **Nunca calcules totales, subtotales, consolidados ni porcentajes a mano.** Pon únicamente los datos crudos en `emd-dataset` y usa `formula` (por columna) y `_rowFormula` (por fila).
-3. **Única fuente de datos:** define cada tabla de números una sola vez en `emd-dataset` y los supuestos movibles en `emd-scenario`. Todos los bloques `emd-table`, `emd-chart`, `emd-kpi` y `emd-slides` referencian esas fuentes.
-4. **Cero opciones nativas de ECharts/Plotly.** Usa únicamente la gramática cerrada de `emd-chart`.
-5. **Cero colisiones de nombre:** las claves de `emd-scenario.params` deben llevar prefijo (ej. `p_eventos`) y no llamarse igual que ninguna columna de `emd-dataset`.
-6. **Convenciones fijas:** gastos en **magnitud positiva** (`utilidad = ingresos - gastos`); porcentajes como **fracción `0..1`** (se muestran a 2 decimales, ej. `25.02%`); fechas siempre entre comillas (`"2026-12-30"`); `donut` con exactamente 1 serie; `orientation: landscape` si una tabla tiene ≥ 6 columnas monetarias.
+## Mandatory Rules
+1. **Never write HTML, CSS, or JavaScript.** The viewer handles themes, layout, mobile responsiveness, and pagination.
+2. **Never compute totals, subtotals, consolidated sums, or percentages manually.** Put only raw numbers in `emd-dataset` and use column `formula` + row `_rowFormula`.
+3. **Single source of truth:** Define each dataset once in `emd-dataset` and movable assumptions in `emd-scenario`. Reference them by `id` from `emd-table`, `emd-chart`, `emd-kpi`, and `emd-slides`.
+4. **No raw ECharts/Plotly options.** Use only the closed grammar of `emd-chart`.
+5. **No name collisions:** Prefix `emd-scenario.params` keys (e.g., `p_events`) so they never match any `emd-dataset` column key.
+6. **Fixed conventions:** Expenses in **positive magnitude** (`profit = revenue - expenses`); percentages as **0..1 fractions** (`0.2502` → `25.02%`); dates always quoted (`"2026-12-30"`); `donut` charts have exactly 1 series; set `orientation: landscape` for tables with ≥ 6 numeric/currency columns.
 
-## Frontmatter obligatorio
+## Frontmatter (Line 1)
 
 ```markdown
 ---
 emd: "0.2"
 profile: report              # report | brief | workbook | deck
 theme: quiet-luxury          # quiet-luxury | executive-slate | editorial-warm
-title: "Título del reporte"
-subtitle: "Subtítulo breve"
-author: "Nombre de la AI"
+title: "Report title"
+subtitle: "Brief subtitle"
+author: "AI name"
 date: "2026-12-30"
-period: "Periodo cubierto"
-currency: "MXN"
-source: "Fuente principal de los datos"
-confidentiality: "Interno"
+period: "Covered period"
+currency: "USD"
+source: "Primary data source"
+confidentiality: "Internal"
 page:
   size: letter               # letter | a4
   orientation: portrait      # portrait | landscape
 ---
 ```
 
-## Bloques disponibles
+## Available Blocks
 
-### 1. `emd-scenario` (opcional — modelos con palancas y casos)
+### 1. `emd-scenario` (optional — live levers, cases & sensitivity)
 ```yaml
 ```emd-scenario
-id: modelo_base
-title: "Supuestos y Palancas"
+id: base_model
+title: "Assumptions & Levers"
 printMode: base
-target: { dataset: proyeccion, row: tot, column: neto, label: "Resultado Anual", format: currency }
+target: { dataset: projection, row: tot, column: net, label: "Annual Result", format: currency }
 params:
-  - { key: p_eventos, label: "Eventos al año", value: 90, min: 60, max: 130, step: 5, type: number, tag: "MEDIDO", source: "Sistema de Reservas" }
-  - { key: p_costo_var, label: "Costo variable", value: 0.55, min: 0.45, max: 0.65, step: 0.01, type: percent, tag: "CALIBRADO" }
+  - { key: p_events, label: "Events per year", value: 90, min: 60, max: 130, step: 5, type: number, tag: "MEASURED", source: "Booking System" }
+  - { key: p_var_cost, label: "Variable cost", value: 0.55, min: 0.45, max: 0.65, step: 0.01, type: percent, tag: "CALIBRATED" }
 cases:
-  - { id: conservador, label: "Conservador", overrides: { p_eventos: 70, p_costo_var: 0.60 } }
+  - { id: conservative, label: "Conservative", overrides: { p_events: 70, p_var_cost: 0.60 } }
   - { id: base, label: "Base", overrides: {} }
-  - { id: optimista, label: "Optimista", overrides: { p_eventos: 115, p_costo_var: 0.50 } }
+  - { id: optimistic, label: "Optimistic", overrides: { p_events: 115, p_var_cost: 0.50 } }
 ```
 ```
 
-### 2. `emd-dataset` (tablas con fórmulas y referencia a parámetros)
-Funciones soportadas: `SUM`, `AVG`, `MIN`, `MAX`, `COUNT`, `IF`, `ABS`, `ROUND` y operadores `+ - * / == != < <= > >=`.
+### 2. `emd-dataset` (tables with formulas & scenario parameter references)
+Functions: `SUM`, `AVG`, `MIN`, `MAX`, `COUNT`, `IF`, `ABS`, `ROUND`. Operators: `+ - * / == != < <= > >=`.
 
 ```yaml
 ```emd-dataset
-id: proyeccion
-label: "Proyección por Línea"
+id: projection
+label: "Projection by Line"
 columns:
-  - { key: linea, label: "Línea", type: text }
-  - { key: peso, label: "Peso", type: number }
-  - { key: ingresos, label: "Ingresos", type: currency, formula: "peso * p_eventos * 200000" }
-  - { key: gastos, label: "Gastos", type: currency, formula: "ingresos * p_costo_var" }
-  - { key: neto, label: "Resultado", type: currency, formula: "ingresos - gastos" }
-  - { key: margen, label: "Margen", type: percent, formula: "IF(ingresos == 0, 0, neto / ingresos)" }
+  - { key: line, label: "Line", type: text }
+  - { key: weight, label: "Weight", type: number }
+  - { key: revenue, label: "Revenue", type: currency, formula: "weight * p_events * 20000" }
+  - { key: expenses, label: "Expenses", type: currency, formula: "revenue * p_var_cost" }
+  - { key: net, label: "Result", type: currency, formula: "revenue - expenses" }
+  - { key: margin, label: "Margin", type: percent, formula: "IF(revenue == 0, 0, net / revenue)" }
 rows:
-  - { _id: r1, linea: "Eventos", peso: 1 }
-  - { _id: tot, _kind: total, linea: "Total", _rowFormula: "SUM(r1)" }
+  - { _id: r1, line: "Events", weight: 1 }
+  - { _id: tot, _kind: total, line: "Total", _rowFormula: "SUM(r1)" }
 ```
 ```
 
 ### 3. `emd-kpi`, `emd-chart`, `emd-table`, `emd-callout`
-- `emd-kpi`: `items` con `label`, `dataset`, `row`, `column`, `format`, `note`, y opcional `badge` (`positive | negative | neutral`) o `delta`.
+- `emd-kpi`: `items` with `label`, `dataset`, `row`, `column`, `format`, `note`, plus optional `badge` (`positive | negative | neutral`) or `delta`.
 - `emd-chart`: `dataset`, `type` (`bar | stacked_bar | horizontal_bar | line | area | waterfall | donut | scatter`), `title`, `unit` (`currency | percent | number`), `x`, `series`, `excludeKinds`, `referenceLine`, `legend`, `height`.
 - `emd-table`: `dataset`, `title`, `orientation` (`portrait | landscape`), `searchable`, `sortable`, `highlightNegative`.
 - `emd-callout`: `type` (`insight | assumption | risk | source | decision`), `title`, `body`.
-- **Variante Sin Costos:** añade `visibility: cost` a columnas, filas (`_visibility: cost`), KPIs, gráficas o tablas que deban ocultarse al compartir una versión sin precios.
+- **No-Costs twin:** tag sensitive columns, rows (`_visibility: cost`), KPIs, charts, or tables with `visibility: cost`.
 
-### 4. `emd-slides` (opcional — secuencia curada para Presentación 16:9)
+### 4. `emd-slides` (optional — curated 16:9 deck)
 ```yaml
 ```emd-slides
 aspect: "16:9"
 slides:
-  - { layout: title, title: "Título", subtitle: "Subtítulo", meta: "Corte: 2026-12-30" }
-  - { layout: kpi, title: "Resumen ejecutivo", kpiIndex: 0, bullets: ["Punto 1", "Punto 2"], notes: "Nota privada del ponente" }
-  - { layout: chart, title: "Comparativo", chartIndex: 0 }
-  - { layout: table, title: "Detalle", tableIndex: 0 }
-  - { layout: two-column, title: "Palancas y riesgos", left: { title: "Palancas", bullets: ["A"] }, right: { title: "Riesgos", bullets: ["B"] } }
-  - { layout: closing, title: "Decisiones", bullets: ["Decisión 1"] }
+  - { layout: title, title: "Title", subtitle: "Subtitle", meta: "Date: 2026-12-30" }
+  - { layout: kpi, title: "Executive summary", kpiIndex: 0, bullets: ["Point 1", "Point 2"], notes: "Private speaker note" }
+  - { layout: chart, title: "Comparison", chartIndex: 0 }
+  - { layout: table, title: "Breakdown", tableIndex: 0 }
+  - { layout: two-column, title: "Levers & risks", left: { title: "Levers", bullets: ["A"] }, right: { title: "Risks", bullets: ["B"] } }
+  - { layout: closing, title: "Decisions", bullets: ["Decision 1"] }
 ```
 ```

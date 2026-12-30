@@ -1,38 +1,38 @@
 # EMD — Enhanced Markdown Document Standard (v0.2)
 
-Estándar declarativo **AI-first** sobre **CommonMark / GFM** diseñado para que cualquier AI (Claude, ChatGPT, Gemini, Hermes, Antigravity o scripts ETL) produzca reportes ejecutivos, modelos financieros con palancas, presentaciones 16:9 y hojas de cálculo en un **único archivo `.md` portable**, y un visor local-first lo renderice en **3 vistas** (`Reporte` | `Slides` | `Hojas`), imprima a **PDF editorial** (vertical/horizontal automático o 16:9 widescreen) y exporte a **`.xlsx` real con fórmulas vivas**.
+An **AI-first** declarative standard layered on **CommonMark / GFM** so any AI (Claude, ChatGPT, Gemini, Hermes, Antigravity, or ETL pipelines) can produce executive reports, parametric financial models, 16:9 slide decks, and structured data sheets in a **single portable `.md` file**, while a local-first viewer renders it in **3 views** (`Report` | `Slides` | `Sheets`), prints to **editorial PDF** (automatic portrait/landscape or 16:9 widescreen), and exports to **real `.xlsx` with live formulas**.
 
 ---
 
-## Principios de diseño
+## Design Principles
 
-1. **Archivo `.md` estándar y legible**: texto plano compatible con Git, Obsidian y cualquier editor de texto.
-2. **Compatibilidad transparente con Markdown convencional**: un `.md` común sin frontmatter EMD se abre sin errores en modo lectura limpia (tablas GFM con ajuste inteligente de columnas, enlaces externos, índices internos `#ancla` y wikilinks de sección `[[#Sección]]`).
-3. **Única fuente de verdad (`emd-dataset` + `emd-scenario`)**: cada cifra y supuesto se declara una sola vez. Tablas, gráficas, KPIs, láminas y hojas de Excel referencian datasets por `id`.
-4. **Cero aritmética manual de la AI**: totales, subtotales, consolidados, márgenes y proyecciones se expresan como fórmulas declarativas evaluadas determinísticamente (sin `eval`).
-5. **Cero HTML/CSS/JS arbitrario**: en documentos EMD, todo el diseño editorial, los temas, el responsive móvil y la paginación viven en el visor (`quiet-luxury`, `executive-slate`, `editorial-warm`).
-6. **Payload dual YAML / JSON**: todo bloque `emd-*` acepta YAML o JSON válido.
-7. **Tres vistas, un archivo**: un mismo `.md` funciona como **Reporte**, **Presentación 16:9** y **Libro de Hojas tipo Excel**, y exporta a PDF y `.xlsx`.
+1. **Standard `.md` file**: Plain text readable in Git, Obsidian, or any text editor.
+2. **Seamless plain-Markdown compatibility**: Conventional `.md` files without EMD frontmatter open with `0` errors in clean reading mode (responsive GFM tables, external links, `#anchor` TOC links, and Obsidian `[[#Section]]` wikilinks).
+3. **Single source of truth (`emd-dataset` + `emd-scenario`)**: Every figure and assumption is declared once. Tables, charts, KPIs, slides, and Excel sheets reference datasets by `id`.
+4. **Zero manual AI arithmetic**: Totals, subtotals, consolidated sums, margins, and projections are declared as simple formulas evaluated deterministically without `eval`.
+5. **Zero arbitrary HTML/CSS/JS**: In EMD documents, layout, typography, themes, responsive mobile behavior, and pagination live exclusively in the viewer (`quiet-luxury`, `executive-slate`, `editorial-warm`).
+6. **Dual YAML / JSON payloads**: Every `emd-*` fenced block accepts either valid YAML or JSON.
+7. **Three views, one file**: Any `.md` file opens as a **Report**, **16:9 Presentation**, or **Excel-like Sheets**, and exports to PDF and `.xlsx`.
 
 ---
 
-## 1. Frontmatter YAML
+## 1. YAML Frontmatter
 
-Todo documento EMD inicia en la línea 1 con frontmatter YAML entre delimitadores `---`:
+An EMD document starts on line 1 with YAML frontmatter enclosed in `---`:
 
 ```yaml
 ---
-emd: "0.2"                 # compatible hacia atrás con "0.1"
+emd: "0.2"                 # backward compatible with "0.1"
 profile: report            # report | brief | workbook | deck
 theme: quiet-luxury        # quiet-luxury | executive-slate | editorial-warm
-title: "Título del reporte"
-subtitle: "Subtítulo breve"
-author: "Nombre del autor o AI"
-date: "2026-12-30"         # siempre entre comillas (ISO YYYY-MM-DD)
-period: "2027 · Proyección anual"
-currency: "MXN"            # código ISO (MXN, USD, EUR, etc.)
-source: "Fuente principal de los datos"
-confidentiality: "Interno" # opcional
+title: "Report title"
+subtitle: "Brief subtitle"
+author: "Author or AI name"
+date: "2026-12-30"         # always quoted (ISO YYYY-MM-DD)
+period: "2027 · Annual projection"
+currency: "USD"            # ISO code (USD, MXN, EUR, etc.)
+source: "Primary data source"
+confidentiality: "Internal" # optional
 page:
   size: letter             # letter | a4
   orientation: portrait    # portrait | landscape
@@ -41,136 +41,136 @@ toc: false                 # true | false
 ---
 ```
 
-> **Nota sobre Markdown convencional:** Si el archivo no contiene `emd:` en su frontmatter (o carece de frontmatter), el visor lo trata como **Artículo Markdown convencional** (`0` errores) y lo renderiza con tipografía editorial, tablas responsivas e índice navegable.
+> **Plain Markdown note:** If a `.md` file omits frontmatter or does not specify `emd:`, the viewer opens it cleanly as a **Conventional Markdown article** with `0` validation errors.
 
 ---
 
-## 2. Bloques núcleo
+## 2. Core Blocks
 
-### 2.1 `emd-dataset` (única fuente de datos)
+### 2.1 `emd-dataset` (Single Source of Data)
 
 ```yaml
 ```emd-dataset
-id: ventas_sede
-label: "Resultados por Sede"
+id: regional_sales
+label: "Results by Region"
 columns:
-  - { key: sede, label: "Sede", type: text }
-  - { key: ingresos, label: "Ingresos", type: currency }
-  - { key: gastos, label: "Gastos", type: currency }
-  - { key: utilidad, label: "Utilidad", type: currency, formula: "ingresos - gastos" }
-  - { key: margen, label: "Margen", type: percent, formula: "IF(ingresos == 0, 0, utilidad / ingresos)" }
+  - { key: region, label: "Region", type: text }
+  - { key: revenue, label: "Revenue", type: currency }
+  - { key: expenses, label: "Expenses", type: currency }
+  - { key: profit, label: "Profit", type: currency, formula: "revenue - expenses" }
+  - { key: margin, label: "Margin", type: percent, formula: "IF(revenue == 0, 0, profit / revenue)" }
 rows:
-  - { _id: s1, sede: "Norte", ingresos: 1250000, gastos: 780000 }
-  - { _id: s2, sede: "Sur", ingresos: 980000, gastos: 690000 }
-  - { _id: tot, _kind: total, sede: "Total", _rowFormula: "SUM(s1, s2)" }
+  - { _id: r1, region: "North", revenue: 1250000, expenses: 780000 }
+  - { _id: r2, region: "South", revenue: 980000, expenses: 690000 }
+  - { _id: tot, _kind: total, region: "Total", _rowFormula: "SUM(r1, r2)" }
 ```
 ```
 
-**Propiedades de columna (`columns[]`)**:
-- `key` *(requerido)*: identificador único de columna (sin espacios; no puede colisionar con claves de `emd-scenario.params`).
-- `label` *(requerido)*: encabezado visible.
+**Column properties (`columns[]`)**:
+- `key` *(required)*: Unique column identifier (no spaces; cannot collide with `emd-scenario.params` keys).
+- `label` *(required)*: Display header.
 - `type`: `text | number | currency | percent | date | badge`.
-- `currency`: código opcional por columna (sobreescribe el del frontmatter).
-- `decimals`: número de decimales opcional (`currency`: 2 por defecto; `percent`: 2 por defecto; `number`: automático).
-- `align`: `left | right | center` (opcional; por defecto texto a la izquierda y números a la derecha en alineación espejo).
-- `formula`: fórmula evaluada por fila usando otras columnas de la misma fila y/o parámetros de `emd-scenario`.
-- `rowAgg`: `sum | formula | none` — controla cómo se comporta la columna en filas con `_rowFormula`.
-- `visibility`: `public | cost | private` (por defecto `public`).
+- `currency`: Optional per-column currency code (overrides frontmatter `currency`).
+- `decimals`: Optional decimal precision (`currency`: 2 default; `percent`: 2 default; `number`: automatic).
+- `align`: `left | right | center` (defaults to mirror alignment: text left, numbers right).
+- `formula`: Row-level expression referencing other columns in the same row and/or `emd-scenario` parameter keys.
+- `rowAgg`: `sum | formula | none` — controls behavior on `_rowFormula` rows.
+- `visibility`: `public | cost | private` (defaults to `public`).
 
-**Propiedades especiales de fila (`rows[]`)**:
-- `_id`: identificador único de la fila (referenciable desde `_rowFormula`, `emd-kpi`, `emd-scenario.target`).
-- `_kind`: `detail | section | subtotal | total | metric` (define estilo visual y exclusiones en gráficas; por defecto `detail`).
-- `_rowFormula`: fórmula vertical sobre filas previas por `_id` (ej. `SUM(s1, s2)`, `ing - gas`, `IF(ing == 0, 0, net / ing)`).
-- `_format`: `currency | percent | number | text` (sobrescribe el formato de la fila completa, útil en filas de margen/ratio en tablas anchas).
+**Special row properties (`rows[]`)**:
+- `_id`: Unique row identifier (referenced by `_rowFormula`, `emd-kpi`, and `emd-scenario.target`).
+- `_kind`: `detail | section | subtotal | total | metric` (controls styling and chart exclusions; defaults to `detail`).
+- `_rowFormula`: Vertical expression across prior rows by `_id` (e.g., `SUM(r1, r2)`, `rev - exp`, `IF(rev == 0, 0, net / rev)`).
+- `_format`: `currency | percent | number | text` (overrides row formatting, e.g., margin rows in wide P&L tables).
 - `_visibility`: `public | cost | private`.
 
-### 2.2 Gramática de fórmulas (segura, sin `eval`)
+### 2.2 Safe Formula Grammar (Zero `eval`)
 
-El motor incluye un evaluador propio basado en lexer + parser recursivo determinista:
-- **Operadores**: `+`, `-`, `*`, `/`, paréntesis `(...)`, comparaciones `==`, `!=`, `<`, `<=`, `>`, `>=`.
-- **Funciones**:
+Evaluated by a deterministic built-in lexer and recursive-descent parser:
+- **Operators**: `+`, `-`, `*`, `/`, parentheses `(...)`, comparisons `==`, `!=`, `<`, `<=`, `>`, `>=`.
+- **Functions**:
   - `SUM(a, b, ...)`
   - `AVG(a, b, ...)`
   - `MIN(a, b, ...)`
   - `MAX(a, b, ...)`
   - `COUNT(a, b, ...)`
-  - `IF(condicion, valor_si_true, valor_si_false)`
+  - `IF(condition, value_if_true, value_if_false)`
   - `ABS(x)`
-  - `ROUND(x, decimales)`
+  - `ROUND(x, decimals)`
 
-### 2.3 Orden de evaluación y convenciones
+### 2.3 Evaluation Order & Conventions
 
-1. Se resuelven los parámetros activos de `emd-scenario` (caso `base` en impresión por defecto, o sliders/caso activo en pantalla).
-2. **Filas sin `_rowFormula`**: se evalúan las `formula` de columna en orden topológico (resolviendo identificadores primero en columnas de la fila y luego en parámetros de `emd-scenario`).
-3. **Filas con `_rowFormula`**: se evalúa `_rowFormula` en cada columna numérica usando filas previas por `_id`. En filas aditivas (`subtotal`/`total`), las columnas `percent` o `rowAgg: formula` recalculan después su propia `formula` de columna (nunca se suman porcentajes).
-4. **Convenciones fijas**:
-   - Gastos siempre en **magnitud positiva** (`utilidad = ingresos - gastos`).
-   - Porcentajes siempre como **fracción `0..1`** (`0.2502` → `25.02%`).
-   - Moneda negativa siempre con signo antes del símbolo: **`-$1,234.56`**.
-   - `null` / vacío → **`—`**; cero numérico → **`$0.00`**.
+1. Active `emd-scenario` parameters are resolved (`base` case for deterministic printing by default, or active UI sliders/case).
+2. **Rows without `_rowFormula`**: Column `formula` expressions are evaluated in topological order (identifiers resolve first to columns in the row, then to `emd-scenario` parameters).
+3. **Rows with `_rowFormula`**: `_rowFormula` runs across numeric columns using prior rows by `_id`. On additive rows (`subtotal`/`total`), `percent` columns or `rowAgg: formula` columns recompute their own column `formula` afterward (percentages are never summed).
+4. **Fixed numeric conventions**:
+   - Expenses/costs are stored in **positive magnitude** (`profit = revenue - expenses`).
+   - Percentages are stored as **0..1 fractions** (`0.2502` → `25.02%`).
+   - Negative currency always renders sign-before-symbol: **`-$1,234.56`**.
+   - `null` / missing → **`—`**; numeric zero → **`$0.00`**.
 
 ### 2.4 `emd-table`
 
 ```yaml
 ```emd-table
-dataset: ventas_sede
-title: "Resumen Operativo por Sede"
-caption: "Cifras netas sin IVA."
-source: "Contabilidad interna"
-orientation: portrait        # portrait | landscape (usar landscape con >= 6 columnas de dinero)
-searchable: true             # buscador integrado en pantalla
-sortable: true               # ordenamiento por columna
+dataset: regional_sales
+title: "Operating Summary by Region"
+caption: "Net figures excluding tax."
+source: "Internal accounting"
+orientation: portrait        # portrait | landscape (use landscape for >= 6 currency columns)
+searchable: true
+sortable: true
 compact: false
-highlightNegative: true      # destaca negativos en rojo semántico
-columns: [sede, ingresos, gastos, utilidad, margen]  # opcional; si se omite muestra todas
-excludeKinds: []             # opcional: [total, subtotal, metric]
+highlightNegative: true
+columns: [region, revenue, expenses, profit, margin]  # optional
+excludeKinds: []             # optional: [total, subtotal, metric]
 visibility: public           # public | cost | private
 ```
 ```
 
-El visor aplica ajuste inteligente de columnas (los textos cortos de hasta 16 caracteres como fechas `Lun 21` o claves cortas no se parten en dos líneas; la tabla permite desplazamiento horizontal fluido en móvil con primera columna fija).
+The viewer automatically sizes short non-numeric columns (≤ 16 characters, e.g., short dates or codes) on a single line without awkward wrapping, while enabling smooth horizontal scrolling on mobile with a sticky first column.
 
-### 2.5 `emd-chart` (gramática cerrada, ECharts SVG vectorial)
+### 2.5 `emd-chart` (Closed Grammar, Vector ECharts SVG)
 
 ```yaml
 ```emd-chart
-dataset: ventas_sede
+dataset: regional_sales
 type: bar                    # bar | stacked_bar | horizontal_bar | line | area | waterfall | donut | scatter
-title: "Ingresos y Utilidad por Sede"
-subtitle: "MXN netos"
+title: "Revenue and Profit by Region"
+subtitle: "USD net"
 unit: currency               # currency | percent | number
-currency: MXN                # opcional
-x: sede                      # columna de categorías / eje X
+currency: USD                # optional
+x: region
 series:
-  - { key: ingresos, label: "Ingresos" }
-  - { key: utilidad, label: "Utilidad" }
+  - { key: revenue, label: "Revenue" }
+  - { key: profit, label: "Profit" }
 excludeKinds: [total, subtotal, metric]
-referenceLine:               # opcional
+referenceLine:               # optional
   value: 0
-  label: "Equilibrio"
+  label: "Break-even"
 legend: top                  # top | bottom | none
 height: md                   # sm | md | lg
-source: "Contabilidad interna"
+source: "Internal accounting"
 visibility: public           # public | cost | private
 ```
 ```
 
-> **Regla `donut`:** el tipo `donut` acepta exactamente **1 serie** en `series`.
+> **`donut` rule:** `type: donut` accepts exactly **1 series** in `series`.
 
 ### 2.6 `emd-kpi`
 
 ```yaml
 ```emd-kpi
 items:
-  - label: "Ingresos Totales"
-    dataset: ventas_sede
+  - label: "Total Revenue"
+    dataset: regional_sales
     row: tot
-    column: ingresos
+    column: revenue
     format: currency         # currency | percent | number
-    currency: MXN            # opcional
-    note: "Consolidado del periodo"
-    badge: { value: "Conciliado", sentiment: positive }   # positive | negative | neutral
-    delta: { value: "+8.4% vs mes anterior", sentiment: positive }
+    currency: USD            # optional
+    note: "Period consolidated"
+    badge: { value: "Reconciled", sentiment: positive }   # positive | negative | neutral
+    delta: { value: "+8.4% vs prior month", sentiment: positive }
     visibility: public       # public | cost | private
 ```
 ```
@@ -180,144 +180,143 @@ items:
 ```yaml
 ```emd-callout
 type: insight                # insight | assumption | risk | source | decision
-title: "Hallazgo principal"
-body: "La sede **Norte** concentra el 56% del ingreso y sostiene un margen superior al 37%."
+title: "Key takeaway"
+body: "The **North** region accounts for 56% of revenue while sustaining a 37%+ margin."
 visibility: public           # public | cost | private
 ```
 ```
 
 ---
 
-## 3. Bloques de modelaje y presentación (v0.2)
+## 3. Modeling & Presentation Blocks (v0.2)
 
-### 3.1 `emd-scenario` (palancas vivas, casos y sensibilidad)
+### 3.1 `emd-scenario` (Live Levers, Cases & Sensitivity Panel)
 
-Parametriza un modelo financiero completo en un solo bloque declarativo:
+Declares a complete parametric financial model in one block:
 
 ```yaml
 ```emd-scenario
-id: modelo_horizonte
-title: "Supuestos y Palancas — Hotel Horizonte 2027"
-printMode: base              # base (determinista por defecto) | active
-target:                      # métrica objetivo para "¿Cuánto vale cada palanca?"
-  dataset: proyeccion_lineas
-  row: total
-  column: resultado
-  label: "Resultado Operativo Anual"
+id: horizon_model
+title: "Assumptions & Levers — Horizon Hotel 2027"
+printMode: base              # base (deterministic default) | active
+target:                      # target metric for sensitivity analysis
+  dataset: line_projection
+  row: tot
+  column: operating_income
+  label: "Annual Operating Income"
   format: currency
 params:
-  - key: p_eventos_anio
-    label: "Eventos al año"
-    value: 85
-    min: 55
-    max: 120
-    step: 5
+  - key: p_events_year
+    label: "Events per year"
+    value: 84
+    min: 56
+    max: 116
+    step: 4
     type: number
-    unit: "eventos"
-    tag: "MEDIDO"            # MEDIDO | CALIBRADO | PUBLICADO | SUPUESTO
-    source: "Sistema de Reservas 2026"
-  - key: p_costo_var
-    label: "Costo variable de evento"
-    value: 0.56
+    unit: "events"
+    tag: "MEASURED"          # MEASURED | CALIBRATED | PUBLISHED | ASSUMPTION
+    source: "Booking System 2026"
+  - key: p_var_cost
+    label: "Event variable cost"
+    value: 0.54
     min: 0.46
-    max: 0.64
+    max: 0.62
     step: 0.01
     type: percent
-    tag: "CALIBRADO"
+    tag: "CALIBRATED"
 cases:
-  - id: conservador
-    label: "Conservador"
-    overrides: { p_eventos_anio: 65, p_costo_var: 0.61 }
+  - id: conservative
+    label: "Conservative"
+    overrides: { p_events_year: 68, p_var_cost: 0.58 }
   - id: base
     label: "Base"
     overrides: {}
-  - id: optimista
-    label: "Optimista"
-    overrides: { p_eventos_anio: 110, p_costo_var: 0.51 }
+  - id: optimistic
+    label: "Optimistic"
+    overrides: { p_events_year: 104, p_var_cost: 0.50 }
 ```
 ```
 
-**Comportamiento:**
-- **Pantalla (Web y Android)**: selector de casos, sliders y campos numéricos por palanca, recálculo instantáneo de todos los datasets, KPIs, tablas y gráficas, tabla comparativa de casos y **Panel de Sensibilidad (*"¿Cuánto vale cada palanca?"*)** evaluando el impacto individual (OAT) de `min` a `max` sobre el `target`.
-- **Impresión PDF**: omite sliders HTML; imprime tabla limpia de supuestos, tabla comparativa de casos y tabla de sensibilidad por palanca.
-- **Exportación `.xlsx`**: crea la hoja **`Supuestos`** al principio del libro y vincula cada parámetro en las fórmulas de las demás hojas como referencias absolutas vivas (`Supuestos!$B$...`).
+**Viewer & exporter behavior:**
+- **Screen (Web & Android)**: Case selector pills, live sliders, instant recalculation of all datasets/KPIs/tables/charts, case comparison table, and one-at-a-time sensitivity table (*"How much is each lever worth?"* from `min` to `max`).
+- **PDF print**: Omits HTML sliders; prints clean editorial tables for active assumptions, case comparisons, and lever sensitivity.
+- **`.xlsx` export**: Generates a dedicated `Assumptions` (or `Supuestos` in Spanish) sheet and links every parameter into dataset sheet formulas via absolute cell references (`Assumptions!$B$...`).
 
-### 3.2 `emd-slides` (presentación 16:9 estructurada)
+### 3.2 `emd-slides` (Structured 16:9 Presentation)
 
-Bloque opcional. Si el documento no declara `emd-slides`, la vista **Slides** genera automáticamente una presentación a partir de la portada, KPIs, encabezados `##`, tablas, gráficas y callouts. Si declara `emd-slides`, el visor sigue esa secuencia exacta:
+Optional. Without `emd-slides`, the **Slides** view automatically builds a deck from the document title, KPIs, tables, charts, and callouts. When declared, the viewer follows the curated sequence:
 
 ```yaml
 ```emd-slides
 aspect: "16:9"
 slides:
   - layout: title            # title | section | bullets | kpi | chart | table | two-column | quote | closing
-    title: "Plan Operativo — Hotel Horizonte"
-    subtitle: "Escenarios 2027 y palancas de rentabilidad"
-    meta: "Grupo Solis · Corte diciembre 2026"
+    title: "2027 Operating Plan — Horizon Hotel"
+    subtitle: "Parametric scenarios and profitability levers"
+    meta: "Solis Group · December 2026"
   - layout: kpi
-    title: "Resumen del escenario base"
+    title: "Base scenario overview"
     kpiIndex: 0
     bullets:
-      - "Primer punto clave."
-      - "Segundo punto clave."
-    notes: "Nota del presentador (visible en pantalla bajo botón Notas; omitida en PDF)."
+      - "First key point."
+      - "Second key point."
+    notes: "Speaker note (shown under Notes button on screen; omitted from PDF)."
   - layout: chart
-    title: "Comparativo por línea operativa"
+    title: "Performance by operating line"
     chartIndex: 0
   - layout: table
-    title: "Proyección detallada"
+    title: "Detailed projection"
     tableIndex: 0
   - layout: two-column
-    title: "Palancas y riesgos"
+    title: "Levers & risks"
     left:
-      title: "Palancas principales"
-      bullets: ["Palanca A", "Palanca B"]
+      title: "Primary levers"
+      bullets: ["Lever A", "Lever B"]
     right:
-      title: "Riesgos a vigilar"
-      bullets: ["Riesgo 1", "Riesgo 2"]
+      title: "Key risks"
+      bullets: ["Risk 1", "Risk 2"]
   - layout: closing
-    title: "Decisiones requeridas"
+    title: "Decisions required"
     bullets:
-      - "Decisión 1"
-      - "Decisión 2"
+      - "Decision 1"
+      - "Decision 2"
 ```
 ```
 
-En exportación PDF modo presentación (`--mode=deck`), cada lámina se imprime en formato **16:9 widescreen** (`297mm × 167mm`) con gráficas SVG vectoriales. En Android, el botón **Pantalla completa** bloquea la orientación horizontal y usa pantalla completa real detrás de la cámara/cutout con barra flotante de navegación.
+In deck PDF export (`--mode=deck`), every slide prints at true **16:9 widescreen** (`297mm × 167mm`) with crisp vector SVG charts. On Android, **Fullscreen** locks landscape orientation edge-to-edge behind the display cutout with a compact floating HUD.
 
 ---
 
-## 4. Visibilidad y versiones gemelas (`Con costos ↔ Sin costos`)
+## 4. Visibility & Twin Documents (`With costs ↔ No costs`)
 
-Cualquier columna de `emd-dataset`, fila (`_visibility`), ítem de `emd-kpi`, `emd-table`, `emd-chart` o `emd-callout` puede declarar `visibility: cost` (o `private`).
-
-- En el visor (Web y Android), si el documento contiene elementos `visibility: cost`, aparece automáticamente el interruptor **Sin costos**.
-- En CLI: `npm run export:pdf -- doc.md out.pdf --hide-costs` y `npm run export:xlsx -- doc.md out.xlsx --hide-costs`.
-- El validador emite advertencia **`VISIBILITY_LEAK`** si una fila pública depende por fórmula de una fila marcada como `cost` o `private`.
+Any dataset column, row (`_visibility`), KPI item, table, chart, or callout can specify `visibility: cost` (or `private`).
+- Whenever a document contains `visibility: cost` fields, the viewer shows a **No costs** toggle automatically.
+- CLI flags: `--hide-costs` for both `export:pdf` and `export:xlsx`.
+- The validator emits a **`VISIBILITY_LEAK`** warning if a public row depends by formula on a `cost` or `private` row.
 
 ---
 
-## 5. Temas incluidos
+## 5. Built-in Themes
 
-| Tema | Paleta | Uso sugerido |
+| Theme | Palette | Recommended for |
 |---|---|---|
-| `quiet-luxury` | Azul pizarra `#1F3A4D`, dorado `#B9975B`, papel crema `#FAF8F4` | Reportes ejecutivos, P&L, dirección general |
-| `executive-slate` | Pizarra `#1E293B`, azul `#2563EB`, fondo blanco `#FFFFFF` | Modelos financieros, juntas de consejo, banca |
-| `editorial-warm` | Espresso `#2D241E`, terracota `#A65D3B`, marfil `#FBF9F5` | Itinerarios, memorias, dossiers narrativos |
+| `quiet-luxury` | Deep slate `#1F3A4D`, warm gold `#B9975B`, cream paper `#FAF8F4` | Executive reports, P&L statements, leadership briefs |
+| `executive-slate` | Slate `#1E293B`, cobalt `#2563EB`, crisp white `#FFFFFF` | Financial models, board decks, investor packets |
+| `editorial-warm` | Espresso `#2D241E`, terracotta `#A65D3B`, ivory `#FBF9F5` | Itineraries, travel dossiers, narrative reports |
 
 ---
 
-## 6. Validación falla-cerrado
+## 6. Fail-Closed Validation Codes
 
-El CLI (`npm run validate -- archivo.md`) y los exportadores fallan antes de producir PDF/Excel si detectan cualquier error estructural:
+`npm run validate -- file.md` and all CLI exporters abort before output if any error code is emitted by `src/core/parser.ts`:
 
-- `FORBIDDEN_RAW_HTML`: etiquetas HTML embebidas en modo EMD.
-- `FRONTMATTER_YAML_ERROR` / `BLOCK_PARSE_ERROR`: frontmatter o bloque `emd-*` con YAML/JSON inválido.
-- `DATASET_DUPLICATE_ID` / `TABLE_UNKNOWN_DATASET` / `CHART_UNKNOWN_DATASET` / `KPI_UNKNOWN_DATASET`: IDs de dataset repetidos o referencias a datasets inexistentes.
-- `FORMULA_SYNTAX` / `FORMULA_EVAL` / `ROW_FORMULA_SYNTAX` / `ROW_FORMULA_EVAL` / `FORMULA_CYCLE` / `FORMULA_UNKNOWN_COL` / `ROW_FORMULA_UNKNOWN_ROW`: errores de sintaxis, evaluación, ciclos o referencias rotas en fórmulas.
-- `PARAM_COL_COLLISION`: clave de `emd-scenario.params` igual a una columna de `emd-dataset`.
-- `SCENARIO_PARAM_BOUNDS` / `SCENARIO_PARAM_STEP` (y warning `SCENARIO_PERCENT_RANGE`): parámetro con `value` fuera de `[min, max]` o `step <= 0`.
-- `SCENARIO_CASE_UNKNOWN_PARAM` / `SCENARIO_TARGET_DATASET` / `SCENARIO_TARGET_ROW` / `SCENARIO_TARGET_COL`: override o target inexistente en `emd-scenario`.
-- `CHART_DONUT_MULTI_SERIES`: gráfica `donut` con más de una serie.
-- `SLIDE_INVALID_LAYOUT` / `SLIDE_INVALID_KPI_INDEX` / `SLIDE_INVALID_CHART_INDEX` / `SLIDE_INVALID_TABLE_INDEX`: layout fuera de catálogo o índice de bloque fuera de rango en `emd-slides`.
-- `VISIBILITY_LEAK` *(warning)*: fila pública que referencia una fila marcada como `cost` o `private`.
+- `FORBIDDEN_RAW_HTML`: Raw HTML tags embedded in EMD mode.
+- `FRONTMATTER_YAML_ERROR` / `BLOCK_PARSE_ERROR`: Invalid YAML or JSON in frontmatter or an `emd-*` block.
+- `DATASET_DUPLICATE_ID` / `TABLE_UNKNOWN_DATASET` / `CHART_UNKNOWN_DATASET` / `KPI_UNKNOWN_DATASET`: Duplicate dataset IDs or broken dataset references.
+- `FORMULA_SYNTAX` / `FORMULA_EVAL` / `ROW_FORMULA_SYNTAX` / `ROW_FORMULA_EVAL` / `FORMULA_CYCLE` / `FORMULA_UNKNOWN_COL` / `ROW_FORMULA_UNKNOWN_ROW`: Invalid formula syntax, evaluation errors, circular dependencies, or unknown references.
+- `PARAM_COL_COLLISION`: An `emd-scenario.params` key matches a column key in an `emd-dataset`.
+- `SCENARIO_PARAM_BOUNDS` / `SCENARIO_PARAM_STEP` (plus warning `SCENARIO_PERCENT_RANGE`): Parameter `value` outside `[min, max]` or `step <= 0`.
+- `SCENARIO_CASE_UNKNOWN_PARAM` / `SCENARIO_TARGET_DATASET` / `SCENARIO_TARGET_ROW` / `SCENARIO_TARGET_COL`: Invalid override or target reference in `emd-scenario`.
+- `CHART_DONUT_MULTI_SERIES`: `donut` chart declared with more than one series.
+- `SLIDE_INVALID_LAYOUT` / `SLIDE_INVALID_KPI_INDEX` / `SLIDE_INVALID_CHART_INDEX` / `SLIDE_INVALID_TABLE_INDEX`: Unknown slide layout or out-of-range block index in `emd-slides`.
+- `VISIBILITY_LEAK` *(warning)*: Public row references a `cost` or `private` row via formula.

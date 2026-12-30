@@ -13,21 +13,25 @@ function colIdxToLetter(idx1: number): string {
   return str;
 }
 
-function sanitizeSheetName(name: string): string {
-  return name.replace(/[\\/*?:[\]]/g, '').slice(0, 31) || 'Hoja';
+function sanitizeSheetName(name: string, fallback = 'Sheet'): string {
+  return name.replace(/[\\/*?:[\]]/g, '').slice(0, 31) || fallback;
 }
+
+const EXCEL_FUNCS = new Set(['SUM', 'AVG', 'AVERAGE', 'MIN', 'MAX', 'COUNT', 'IF', 'ABS', 'ROUND']);
 
 function toExcelColFormula(
   formula: string,
   rowNumber: number,
   colLetterMap: Record<string, string>,
-  paramRefMap: Record<string, string>
+  paramRefMap: Record<string, string>,
+  rowValues?: Record<string, string | number | null>
 ): string | null {
+  let unresolved = false;
   let out = formula.trim();
   out = out.replace(/==/g, '=').replace(/!=/g, '<>');
   out = out.replace(/\b([a-zA-Z_][a-zA-Z0-9_-]*)\b/g, (match) => {
     const upper = match.toUpperCase();
-    if (['SUM', 'AVG', 'AVERAGE', 'MIN', 'MAX', 'COUNT', 'IF', 'ABS', 'ROUND'].includes(upper)) {
+    if (EXCEL_FUNCS.has(upper)) {
       return upper === 'AVG' ? 'AVERAGE' : upper;
     }
     if (colLetterMap[match]) {
@@ -36,9 +40,13 @@ function toExcelColFormula(
     if (paramRefMap[match]) {
       return paramRefMap[match];
     }
+    if (rowValues && typeof rowValues[match] === 'number' && Number.isFinite(rowValues[match] as number)) {
+      return String(rowValues[match]);
+    }
+    unresolved = true;
     return match;
   });
-  return out;
+  return unresolved ? null : out;
 }
 
 function toExcelRowFormula(
@@ -47,11 +55,12 @@ function toExcelRowFormula(
   rowNumById: Record<string, number>,
   paramRefMap: Record<string, string>
 ): string | null {
+  let unresolved = false;
   let out = formula.trim();
   out = out.replace(/==/g, '=').replace(/!=/g, '<>');
   out = out.replace(/\b([a-zA-Z_][a-zA-Z0-9_-]*)\b/g, (match) => {
     const upper = match.toUpperCase();
-    if (['SUM', 'AVG', 'AVERAGE', 'MIN', 'MAX', 'COUNT', 'IF', 'ABS', 'ROUND'].includes(upper)) {
+    if (EXCEL_FUNCS.has(upper)) {
       return upper === 'AVG' ? 'AVERAGE' : upper;
     }
     if (rowNumById[match] !== undefined) {
@@ -60,9 +69,10 @@ function toExcelRowFormula(
     if (paramRefMap[match]) {
       return paramRefMap[match];
     }
+    unresolved = true;
     return match;
   });
-  return out;
+  return unresolved ? null : out;
 }
 
 function excelNumFmt(type: EmdColumnDef['type'], decimals?: number): string | undefined {
@@ -86,10 +96,11 @@ function excelNumFmt(type: EmdColumnDef['type'], decimals?: number): string | un
 
 export async function buildWorkbookBuffer(
   doc: ParsedEmdDocument,
-  opts?: { hideCosts?: boolean }
+  opts?: { hideCosts?: boolean; locale?: 'en' | 'es' }
 ): Promise<Uint8Array> {
   const wb = new ExcelJS.Workbook();
-  wb.creator = doc.frontmatter.author || 'EMD Report Studio';
+  const isEs = opts?.locale === 'es';
+  wb.creator = doc.frontmatter.author || 'EMD Viewer';
   wb.created = new Date();
 
   const navy = '1F3A4D';
@@ -101,18 +112,23 @@ export async function buildWorkbookBuffer(
   const usedNames = new Set<string>();
   const paramRefMap: Record<string, string> = {};
 
-  // Dedicated Supuestos sheet when emd-scenario exists (live cell links!)
+  // Dedicated Assumptions / Supuestos sheet when emd-scenario exists (live cell links!)
   if (doc.scenario && doc.scenario.params.length > 0) {
-    const sheetName = 'Supuestos';
+    const sheetName = isEs ? 'Supuestos' : 'Assumptions';
     usedNames.add(sheetName);
     const ws = wb.addWorksheet(sheetName, { views: [{ state: 'frozen', ySplit: 4 }] });
 
-    ws.getCell(1, 1).value = doc.scenario.title || `Supuestos — ${doc.frontmatter.title}`;
+    ws.getCell(1, 1).value =
+      doc.scenario.title || `${sheetName} — ${doc.frontmatter.title}`;
     ws.getCell(1, 1).font = { name: 'Calibri', size: 13, bold: true, color: { argb: `FF${navy}` } };
-    ws.getCell(2, 1).value = 'Edita los valores en la columna B (fondo azul claro) para recalcular todo el libro.';
+    ws.getCell(2, 1).value = isEs
+      ? 'Edita los valores en la columna B (fondo azul claro) para recalcular todo el libro.'
+      : 'Edit values in column B (light blue cells) to recalculate the entire workbook.';
     ws.getCell(2, 1).font = { name: 'Calibri', size: 9.5, italic: true, color: { argb: 'FF5A6570' } };
 
-    const headers = ['Parámetro', 'Valor', 'Mínimo', 'Máximo', 'Unidad', 'Etiqueta', 'Fuente'];
+    const headers = isEs
+      ? ['Parámetro', 'Valor', 'Mínimo', 'Máximo', 'Unidad', 'Etiqueta', 'Fuente']
+      : ['Parameter', 'Value', 'Min', 'Max', 'Unit', 'Tag', 'Source'];
     headers.forEach((h, i) => {
       const cell = ws.getCell(4, i + 1);
       cell.value = h;
@@ -124,7 +140,7 @@ export async function buildWorkbookBuffer(
 
     doc.scenario.params.forEach((p, idx) => {
       const r = 5 + idx;
-      paramRefMap[p.key] = `Supuestos!$B$${r}`;
+      paramRefMap[p.key] = `${sheetName}!$B$${r}`;
       const val = doc.activeParams[p.key] ?? p.value;
       const fmt = excelNumFmt(p.type, p.decimals);
 
@@ -169,7 +185,7 @@ export async function buildWorkbookBuffer(
   const datasetList: ComputedDataset[] = Object.values(doc.datasets);
 
   for (const ds of datasetList) {
-    let baseName = sanitizeSheetName(ds.label || ds.id);
+    let baseName = sanitizeSheetName(ds.label || ds.id, isEs ? 'Hoja' : 'Sheet');
     let name = baseName;
     let suffix = 2;
     while (usedNames.has(name)) {
@@ -237,12 +253,12 @@ export async function buildWorkbookBuffer(
           if (r._rowFormula) {
             const isMetricRow = isMetric || r._format === 'percent';
             if (!isMetricRow && col.formula && (col.type === 'percent' || col.rowAgg === 'formula')) {
-              formulaStr = toExcelColFormula(col.formula, excelRow, colLetterMap, paramRefMap);
+              formulaStr = toExcelColFormula(col.formula, excelRow, colLetterMap, paramRefMap, r.values);
             } else {
               formulaStr = toExcelRowFormula(r._rowFormula, colLetter, rowNumById, paramRefMap);
             }
           } else if (col.formula) {
-            formulaStr = toExcelColFormula(col.formula, excelRow, colLetterMap, paramRefMap);
+            formulaStr = toExcelColFormula(col.formula, excelRow, colLetterMap, paramRefMap, r.values);
           }
 
           if (formulaStr && typeof val === 'number') {

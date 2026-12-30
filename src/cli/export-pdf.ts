@@ -17,7 +17,7 @@ export function findChromeExecutable(): string {
   for (const c of candidates) {
     if (fs.existsSync(c)) return c;
   }
-  throw new Error('No se encontró Chromium/Chrome local para generar PDF.');
+  throw new Error('Local Chrome/Chromium executable not found for PDF export.');
 }
 
 function escapeHtml(str: string): string {
@@ -65,6 +65,7 @@ export async function renderMarkdownToPdfBuffer(opts: {
   theme?: EmdThemeId;
   mode?: 'report' | 'deck';
   hideCosts?: boolean;
+  lang?: 'en' | 'es';
   paramOverrides?: Record<string, number>;
   screenshotPath?: string;
   screenshotMode?: EmdViewMode;
@@ -73,7 +74,7 @@ export async function renderMarkdownToPdfBuffer(opts: {
   const errors = doc.issues.filter((i) => i.level === 'error');
   if (errors.length > 0) {
     throw new Error(
-      `Validación EMD fallida:\n${errors.map((e) => `  - [${e.code}] ${e.message}`).join('\n')}`
+      `EMD validation failed:\n${errors.map((e) => `  - [${e.code}] ${e.message}`).join('\n')}`
     );
   }
 
@@ -104,10 +105,12 @@ export async function renderMarkdownToPdfBuffer(opts: {
       { md: opts.markdown, params: opts.paramOverrides }
     );
 
+    const langParam = opts.lang ? `&lang=${encodeURIComponent(opts.lang)}` : '';
+
     if (opts.screenshotPath) {
       const sMode = opts.screenshotMode || mode;
       await page.goto(
-        `${url}/?mode=${encodeURIComponent(sMode)}&theme=${encodeURIComponent(theme)}&hideCosts=${hideCosts ? '1' : '0'}`,
+        `${url}/?mode=${encodeURIComponent(sMode)}&theme=${encodeURIComponent(theme)}&hideCosts=${hideCosts ? '1' : '0'}${langParam}`,
         { waitUntil: 'networkidle' }
       );
       await page.waitForTimeout(550);
@@ -119,7 +122,7 @@ export async function renderMarkdownToPdfBuffer(opts: {
       await page.setViewportSize({ width: 1122, height: 631 });
     }
     await page.goto(
-      `${url}/?print=1&mode=${encodeURIComponent(mode)}&theme=${encodeURIComponent(theme)}&hideCosts=${hideCosts ? '1' : '0'}`,
+      `${url}/?print=1&mode=${encodeURIComponent(mode)}&theme=${encodeURIComponent(theme)}&hideCosts=${hideCosts ? '1' : '0'}${langParam}`,
       { waitUntil: 'networkidle' }
     );
     await page.waitForTimeout(500);
@@ -140,6 +143,8 @@ export async function renderMarkdownToPdfBuffer(opts: {
       [doc.frontmatter.confidentiality, doc.frontmatter.source].filter(Boolean).join(' · ')
     );
 
+    const pageWord = opts.lang === 'es' ? 'Página' : 'Page';
+    const ofWord = opts.lang === 'es' ? 'de' : 'of';
     const pdf = await page.pdf({
       preferCSSPageSize: true,
       printBackground: true,
@@ -152,7 +157,7 @@ export async function renderMarkdownToPdfBuffer(opts: {
       footerTemplate: `
         <div style="box-sizing:border-box;width:100%;font-family:'DejaVu Sans',sans-serif;font-size:7.5pt;color:#6c7782;padding:0 14mm;display:flex;justify-content:space-between;align-items:center;">
           <span style="flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;margin-right:16px;">${footerLeft}</span>
-          <span style="flex-shrink:0;white-space:nowrap;">Página <span class="pageNumber"></span> de <span class="totalPages"></span></span>
+          <span style="flex-shrink:0;white-space:nowrap;">${pageWord} <span class="pageNumber"></span> ${ofWord} <span class="totalPages"></span></span>
         </div>`,
     });
 
@@ -165,15 +170,16 @@ export async function renderMarkdownToPdfBuffer(opts: {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const input = process.argv[2];
-  const output = process.argv[3];
+  const output = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : undefined;
   const themeArg = process.argv.find((a) => a.startsWith('--theme='))?.split('=')[1] as EmdThemeId | undefined;
   const modeArg = process.argv.find((a) => a.startsWith('--mode='))?.split('=')[1] as 'report' | 'deck' | undefined;
+  const langArg = process.argv.find((a) => a.startsWith('--lang='))?.split('=')[1] as 'en' | 'es' | undefined;
   const screenshotArg = process.argv.find((a) => a.startsWith('--screenshot='))?.split('=')[1];
   const screenshotModeArg = process.argv.find((a) => a.startsWith('--screenshot-mode='))?.split('=')[1] as EmdViewMode | undefined;
   const hideCosts = process.argv.includes('--hide-costs');
 
   if (!input) {
-    console.error('Uso: npm run export:pdf -- <entrada.md> [salida.pdf] [--mode=report|deck] [--theme=quiet-luxury] [--hide-costs] [--screenshot=screen.png] [--screenshot-mode=report|deck|workbook]');
+    console.error('Usage: npm run export:pdf -- <input.md> [output.pdf] [--mode=report|deck] [--theme=quiet-luxury] [--lang=en|es] [--hide-costs] [--screenshot=screen.png] [--screenshot-mode=report|deck|workbook]');
     process.exit(2);
   }
 
@@ -184,7 +190,7 @@ if (import.meta.url === `file://${process.argv[1]}`) {
   const distDir = path.resolve(path.dirname(new URL(import.meta.url).pathname), '../../dist');
 
   if (!fs.existsSync(path.join(distDir, 'index.html'))) {
-    console.error('Falta compilar el visor: corre primero `npm run build`.');
+    console.error('Viewer bundle missing: run `npm run build` first.');
     process.exit(2);
   }
 
@@ -195,13 +201,14 @@ if (import.meta.url === `file://${process.argv[1]}`) {
     theme: themeArg,
     mode: modeArg,
     hideCosts,
+    lang: langArg,
     screenshotPath: screenshotArg ? path.resolve(screenshotArg) : undefined,
     screenshotMode: screenshotModeArg,
   })
     .then((buf) => {
       fs.mkdirSync(path.dirname(outPath), { recursive: true });
       fs.writeFileSync(outPath, buf);
-      console.log(`PDF generado: ${outPath} (${buf.byteLength} bytes)`);
+      console.log(`PDF generated: ${outPath} (${buf.byteLength} bytes)`);
     })
     .catch((err) => {
       console.error(err.message || err);

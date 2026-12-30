@@ -1,6 +1,7 @@
 import React, { useCallback, useRef } from 'react';
 import { marked } from 'marked';
 import type { EmdThemeId, ParsedEmdDocument } from '../core/types';
+import { useI18n } from '../core/i18n';
 import { EmdChart } from './EmdChart';
 import { EmdTable } from './EmdTable';
 import { EmdKpi } from './EmdKpi';
@@ -79,6 +80,7 @@ export const EmdDocumentView: React.FC<Props> = ({
   hideCosts = false,
   isPrintMode = false,
 }) => {
+  const { t } = useI18n();
   const { frontmatter, blocks, datasets, issues } = doc;
   const errors = issues.filter((i) => i.level === 'error');
   const articleRef = useRef<HTMLElement | null>(null);
@@ -135,7 +137,7 @@ export const EmdDocumentView: React.FC<Props> = ({
     >
       {errors.length > 0 && !isPrintMode && (
         <div className="emd-issues-banner">
-          <strong>Validación EMD — {errors.length} error(es) detectado(s):</strong>
+          <strong>{t('validationBanner', { n: errors.length })}</strong>
           <ul>
             {errors.map((err, idx) => (
               <li key={idx}>
@@ -150,19 +152,19 @@ export const EmdDocumentView: React.FC<Props> = ({
         <div className="emd-doc-kicker">
           <span>
             {doc.isPlainMarkdown
-              ? 'Artículo Markdown convencional'
+              ? t('plainMdKicker')
               : `${
                   frontmatter.profile === 'brief'
-                    ? 'Resumen Ejecutivo'
+                    ? t('profileBrief')
                     : frontmatter.profile === 'workbook'
-                      ? 'Modelo Financiero'
+                      ? t('profileWorkbook')
                       : frontmatter.profile === 'deck'
-                        ? 'Presentación Ejecutiva'
-                        : 'Reporte Ejecutivo'
+                        ? t('profileDeck')
+                        : t('profileReport')
                 } · EMD ${frontmatter.emd}`}
           </span>
           {doc.isPlainMarkdown ? (
-            <span className="emd-doc-conf">MD estándar</span>
+            <span className="emd-doc-conf">{t('plainMdBadge')}</span>
           ) : (
             frontmatter.confidentiality && (
               <span className="emd-doc-conf">{frontmatter.confidentiality}</span>
@@ -176,27 +178,27 @@ export const EmdDocumentView: React.FC<Props> = ({
         <div className="emd-doc-meta">
           {frontmatter.period && (
             <span>
-              <strong>Periodo:</strong> {frontmatter.period}
+              <strong>{t('metaPeriod')}</strong> {frontmatter.period}
             </span>
           )}
           {frontmatter.date && (
             <span>
-              <strong>Corte:</strong> {frontmatter.date}
+              <strong>{t('metaDate')}</strong> {frontmatter.date}
             </span>
           )}
           {frontmatter.currency && (
             <span>
-              <strong>Moneda:</strong> {frontmatter.currency}
+              <strong>{t('metaCurrency')}</strong> {frontmatter.currency}
             </span>
           )}
           {frontmatter.author && (
             <span>
-              <strong>Autor:</strong> {frontmatter.author}
+              <strong>{t('metaAuthor')}</strong> {frontmatter.author}
             </span>
           )}
           {frontmatter.source && (
             <span>
-              <strong>Fuente:</strong> {frontmatter.source}
+              <strong>{t('metaSource')}</strong> {frontmatter.source}
             </span>
           )}
         </div>

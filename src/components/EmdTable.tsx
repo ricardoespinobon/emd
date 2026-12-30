@@ -10,6 +10,7 @@ import {
 } from '@tanstack/react-table';
 import type { ComputedDataset, ComputedRow, EmdColumnDef, EmdTableDef } from '../core/types';
 import { defaultAlign, formatValue, isNumericColumnType } from '../core/format';
+import { useI18n } from '../core/i18n';
 
 interface Props {
   table: EmdTableDef;
@@ -24,6 +25,7 @@ export const EmdTable: React.FC<Props> = ({
   defaultCurrency = 'MXN',
   hideCosts = false,
 }) => {
+  const { t } = useI18n();
   const [sorting, setSorting] = useState<SortingState>([]);
   const [globalFilter, setGlobalFilter] = useState('');
 
@@ -129,7 +131,7 @@ export const EmdTable: React.FC<Props> = ({
             <input
               type="search"
               className="emd-table-search emd-no-print"
-              placeholder="Filtrar filas..."
+              placeholder={t('tableFilterPlaceholder')}
               value={globalFilter}
               onChange={(e) => setGlobalFilter(e.target.value)}
             />
@@ -205,7 +207,7 @@ export const EmdTable: React.FC<Props> = ({
 
       {table.source && (
         <div className="emd-table-meta">
-          <span>Fuente: {table.source}</span>
+          <span>{t('sourcePrefix', { source: table.source })}</span>
         </div>
       )}
     </section>

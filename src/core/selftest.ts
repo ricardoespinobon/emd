@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
+import ExcelJS from 'exceljs';
+import { buildWorkbookBuffer } from './export-xlsx';
 import { formatValue } from './format';
+import { resolveLocale, translate } from './i18n';
 import { computeScenarioAnalysis, parseEmdDocument } from './parser';
 
 // 1. Formatting rules
@@ -140,4 +143,48 @@ assert.equal(plainParsed.isPlainMarkdown, true);
 assert.equal(plainParsed.frontmatter.title, 'Notas de prueba');
 assert.equal(plainParsed.issues.filter((i) => i.level === 'error').length, 0);
 
-console.log('ALL v0.2 SELFTESTS PASSED (formatting, P&L ratios, scenarios, sensitivity, collision check, HTML rejection, plain MD)');
+// 6. Bilingual i18n resolution (EN default, ES for Spanish locales)
+assert.equal(resolveLocale('auto', 'es-MX'), 'es');
+assert.equal(resolveLocale('auto', 'en-US'), 'en');
+assert.equal(resolveLocale('es', null), 'es');
+assert.equal(resolveLocale('en', null), 'en');
+assert.equal(translate('en', 'tabSheets'), 'Sheets');
+assert.equal(translate('es', 'tabSheets'), 'Hojas');
+assert.equal(translate('en', 'linesCount', { n: 42 }), '42 lines');
+assert.equal(translate('es', 'linesCount', { n: 42 }), '42 líneas');
+
+// 7. XLSX export inlines hidden/private column inputs so live formulas never produce #NAME?
+const privDoc = parseEmdDocument(`---
+emd: "0.2"
+profile: report
+title: "Private Col Formula Test"
+currency: USD
+---
+\`\`\`emd-scenario
+id: sc_priv
+params:
+  - { key: p_rate, label: "Rate", value: 100, min: 50, max: 200, step: 10, type: currency }
+\`\`\`
+\`\`\`emd-dataset
+id: d1
+label: "Summary"
+columns:
+  - { key: line, label: "Line", type: text }
+  - { key: weight, label: "Weight", type: number, visibility: private }
+  - { key: total, label: "Total", type: currency, formula: "weight * p_rate" }
+rows:
+  - { _id: r1, line: "A", weight: 3 }
+  - { _id: tot, _kind: total, line: "Sum", _rowFormula: "SUM(r1)" }
+\`\`\`
+`);
+
+const xlsxBytes = await buildWorkbookBuffer(privDoc, { locale: 'en' });
+const wbCheck = new ExcelJS.Workbook();
+await wbCheck.xlsx.load(xlsxBytes.buffer as ArrayBuffer);
+const sumSheet = wbCheck.getWorksheet('Summary');
+assert.ok(sumSheet);
+const formulaVal = sumSheet.getCell('B5').value as { formula?: string; result?: number };
+assert.equal(formulaVal.formula, '3 * Assumptions!$B$5');
+assert.equal(formulaVal.result, 300);
+
+console.log('ALL v0.2 SELFTESTS PASSED (formatting, P&L ratios, scenarios, sensitivity, collision check, HTML rejection, plain MD, i18n, xlsx private-col formulas)');

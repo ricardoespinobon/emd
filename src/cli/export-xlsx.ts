@@ -5,11 +5,13 @@ import { buildWorkbookBuffer } from '../core/export-xlsx';
 
 async function main() {
   const input = process.argv[2];
-  const output = process.argv[3];
+  const output = process.argv[3] && !process.argv[3].startsWith('--') ? process.argv[3] : undefined;
   const hideCosts = process.argv.includes('--hide-costs');
+  const langArg = process.argv.find((a) => a.startsWith('--lang='))?.split('=')[1] as 'en' | 'es' | undefined;
+  const locale = langArg === 'es' ? 'es' : 'en';
 
   if (!input) {
-    console.error('Uso: npm run export:xlsx -- <entrada.md> [salida.xlsx] [--hide-costs]');
+    console.error('Usage: npm run export:xlsx -- <input.md> [output.xlsx] [--hide-costs] [--lang=en|es]');
     process.exit(2);
   }
 
@@ -18,20 +20,21 @@ async function main() {
   const doc = parseEmdDocument(raw);
   const errors = doc.issues.filter((i) => i.level === 'error');
   if (errors.length > 0) {
-    console.error('Validación fallida (fail-closed):');
+    console.error('Validation failed (fail-closed):');
     errors.forEach((e) => console.error(`  - [${e.code}] ${e.message}`));
     process.exit(1);
   }
 
-  const bytes = await buildWorkbookBuffer(doc, { hideCosts });
+  const bytes = await buildWorkbookBuffer(doc, { hideCosts, locale });
+  const costSuffix = hideCosts ? (locale === 'es' ? '_sin_costos' : '_no_costs') : '';
   const outPath = output
     ? path.resolve(output)
-    : inPath.replace(/\.md$/i, '') + (hideCosts ? '_sin_costos.xlsx' : '.xlsx');
+    : inPath.replace(/\.md$/i, '') + `${costSuffix}.xlsx`;
 
   fs.mkdirSync(path.dirname(outPath), { recursive: true });
   fs.writeFileSync(outPath, bytes);
   const totalSheets = Object.keys(doc.datasets).length + (doc.scenario ? 1 : 0);
-  console.log(`XLSX generado: ${outPath} (${bytes.byteLength} bytes, ${totalSheets} hojas)`);
+  console.log(`XLSX generated: ${outPath} (${bytes.byteLength} bytes, ${totalSheets} sheets)`);
 }
 
 main().catch((err) => {

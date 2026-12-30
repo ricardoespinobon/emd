@@ -11,6 +11,7 @@ import {
   FileSpreadsheet,
   FileText,
   FolderOpen,
+  Globe,
   MoreVertical,
   Palette,
   Presentation,
@@ -35,6 +36,15 @@ import {
   type RecentDocEntry,
 } from './core/android-bridge';
 import type { EmdThemeId, EmdViewMode, ParsedEmdDocument } from './core/types';
+import {
+  I18nProvider,
+  loadSavedLangPref,
+  resolveLocale,
+  saveLangPref,
+  translate,
+  type EmdLangPref,
+  type I18nKey,
+} from './core/i18n';
 import { EmdDocumentView } from './components/EmdDocumentView';
 import { EmdDeckView } from './components/EmdDeckView';
 import { EmdWorkbookView } from './components/EmdWorkbookView';
@@ -66,8 +76,20 @@ export const App: React.FC = () => {
   const initialThemeParam = params.get('theme') as EmdThemeId | null;
   const initialModeParam = params.get('mode') as EmdViewMode | null;
   const initialHideCosts = params.get('hideCosts') === '1';
+  const initialLangParam = params.get('lang');
   const initialFile = params.get('file');
   const android = useMemo(() => getAndroidBridge(), []);
+
+  const [langPref, setLangPrefState] = useState<EmdLangPref>(() => loadSavedLangPref());
+  const [userChangedLang, setUserChangedLang] = useState(false);
+  const locale = useMemo(
+    () => resolveLocale(langPref, userChangedLang ? null : initialLangParam),
+    [langPref, initialLangParam, userChangedLang]
+  );
+  const t = useCallback(
+    (key: I18nKey, vars?: Record<string, string | number>) => translate(locale, key, vars),
+    [locale]
+  );
 
   const [rawMd, setRawMd] = useState<string>('');
   const [fileName, setFileName] = useState<string>('');
@@ -134,15 +156,16 @@ export const App: React.FC = () => {
       __emdLoadDocument?: (name: string, content: string) => void;
     };
     win.__emdLoadDocument = (name: string, content: string) => {
-      loadMarkdownContent(name || 'documento.md', content, true);
+      const safeName = name || t('defaultDocName');
+      loadMarkdownContent(safeName, content, true);
       setFilesSheetOpen(false);
       setMenuOpen(false);
-      showToast(`Abierto: ${name || 'documento.md'}`);
+      showToast(t('toastOpened', { name: safeName }));
     };
     return () => {
       delete win.__emdLoadDocument;
     };
-  }, [loadMarkdownContent, showToast]);
+  }, [loadMarkdownContent, showToast, t]);
 
   useEffect(() => {
     const win = window as unknown as {
@@ -159,7 +182,7 @@ export const App: React.FC = () => {
     }
     if (win.__EMD_SOURCE__) {
       setRawMd(win.__EMD_SOURCE__);
-      setFileName('reporte.md');
+      setFileName('report.md');
       return;
     }
 
@@ -217,6 +240,8 @@ export const App: React.FC = () => {
   }, [hasDatasets, viewMode]);
 
   useEffect(() => {
+    document.documentElement.lang = locale;
+    document.title = t('appTitle');
     document.documentElement.setAttribute('data-theme', theme);
     document.documentElement.setAttribute('data-view-mode', viewMode);
     document.documentElement.style.setProperty('--emd-scale', `${fontScale}%`);
@@ -225,19 +250,41 @@ export const App: React.FC = () => {
     } else {
       document.documentElement.removeAttribute('data-android');
     }
-  }, [theme, viewMode, fontScale, android]);
+  }, [theme, viewMode, fontScale, android, locale, t]);
+
+  const handleSelectLangPref = useCallback(
+    (next: EmdLangPref) => {
+      setUserChangedLang(true);
+      setLangPrefState(next);
+      saveLangPref(next);
+      const nextLocale = resolveLocale(next, null);
+      const label =
+        next === 'auto'
+          ? `${translate(nextLocale, 'langAuto')} (${nextLocale.toUpperCase()})`
+          : next === 'es'
+            ? 'Español'
+            : 'English';
+      showToast(translate(nextLocale, 'toastLanguage', { label }));
+    },
+    [showToast]
+  );
+
+  const i18nValue = useMemo(
+    () => ({ locale, pref: langPref, setLangPref: handleSelectLangPref, t }),
+    [locale, langPref, handleSelectLangPref, t]
+  );
 
   const handleSelectTheme = (next: EmdThemeId) => {
     setTheme(next);
     savePreferredTheme(next);
-    const label = THEMES.find((t) => t.id === next)?.label || next;
-    showToast(`Tema: ${label}`);
+    const label = THEMES.find((item) => item.id === next)?.label || next;
+    showToast(t('toastTheme', { label }));
   };
 
   const handleSelectScale = (next: number) => {
     setFontScale(next);
     saveFontScale(next);
-    showToast(`Texto ${next}%`);
+    showToast(t('toastTextScale', { n: next }));
   };
 
   const handleChangeParam = useCallback((key: string, value: number) => {
@@ -254,8 +301,8 @@ export const App: React.FC = () => {
 
   const handleResetBase = useCallback(() => {
     setParamOverrides({});
-    showToast('Escenario restablecido a Base');
-  }, [showToast]);
+    showToast(t('toastResetBase'));
+  }, [showToast, t]);
 
   const handleOpenFileClick = () => {
     if (android) {
@@ -271,7 +318,7 @@ export const App: React.FC = () => {
     reader.onload = () => {
       loadMarkdownContent(file.name, String(reader.result || ''), true);
       setFilesSheetOpen(false);
-      showToast(`Abierto: ${file.name}`);
+      showToast(t('toastOpened', { name: file.name }));
     };
     reader.readAsText(file, 'utf-8');
   };
@@ -281,17 +328,17 @@ export const App: React.FC = () => {
     try {
       await navigator.clipboard.writeText(rawMd);
       setCopiedSource(true);
-      showToast('Código copiado');
+      showToast(t('toastCopied'));
       window.setTimeout(() => setCopiedSource(false), 1800);
     } catch {
-      showToast('No se pudo copiar al portapapeles');
+      showToast(t('toastCopyFailed'));
     }
   };
 
   const handleShareMarkdown = async () => {
     if (!rawMd) return;
     setMenuOpen(false);
-    const name = fileName.endsWith('.md') ? fileName : `${fileName || 'documento'}.md`;
+    const name = fileName.endsWith('.md') ? fileName : `${fileName || t('defaultReportBase')}.md`;
     if (android) {
       android.hapticTick();
       android.shareTextFile(name, rawMd, 'text/markdown');
@@ -313,15 +360,16 @@ export const App: React.FC = () => {
     a.download = name;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Archivo .md descargado');
+    showToast(t('toastMdDownloaded'));
   };
 
   const handleExportXlsx = async (shareOnAndroid = false) => {
     if (!doc || !hasDatasets) return;
     setMenuOpen(false);
-    const bytes = await buildWorkbookBuffer(doc, { hideCosts });
-    const base = (fileName || 'reporte').replace(/\.md$/i, '');
-    const outName = `${base}${hideCosts ? '_sin_costos' : ''}.xlsx`;
+    const bytes = await buildWorkbookBuffer(doc, { hideCosts, locale });
+    const base = (fileName || t('defaultReportBase')).replace(/\.md$/i, '');
+    const suffix = hideCosts ? (locale === 'es' ? '_sin_costos' : '_no_costs') : '';
+    const outName = `${base}${suffix}.xlsx`;
 
     if (android) {
       android.hapticTick();
@@ -330,7 +378,7 @@ export const App: React.FC = () => {
         uint8ToBase64(bytes),
         'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
       );
-      if (shareOnAndroid) showToast('Compartiendo Excel...');
+      if (shareOnAndroid) showToast(t('toastSharingExcel'));
       return;
     }
 
@@ -343,7 +391,7 @@ export const App: React.FC = () => {
     a.download = outName;
     a.click();
     URL.revokeObjectURL(url);
-    showToast('Excel .xlsx descargado');
+    showToast(t('toastExcelDownloaded'));
   };
 
   const handleExportPdf = async () => {
@@ -352,7 +400,7 @@ export const App: React.FC = () => {
 
     if (android) {
       android.hapticTick();
-      const title = doc?.frontmatter.title || fileName || 'Documento EMD';
+      const title = doc?.frontmatter.title || fileName || t('appTitle');
       if (showSource || viewMode === 'workbook') {
         setShowSource(false);
         setViewMode('report');
@@ -365,7 +413,7 @@ export const App: React.FC = () => {
 
     setExportingPdf(true);
     const pdfMode = viewMode === 'deck' ? 'deck' : 'report';
-    showToast(pdfMode === 'deck' ? 'Generando PDF 16:9...' : 'Generando PDF editorial...');
+    showToast(pdfMode === 'deck' ? t('toastGeneratingDeckPdf') : t('toastGeneratingPdf'));
     try {
       const res = await fetch('/api/pdf', {
         method: 'POST',
@@ -377,6 +425,7 @@ export const App: React.FC = () => {
           mode: pdfMode,
           paramOverrides,
           fileName,
+          lang: locale,
         }),
       });
       if (!res.ok) throw new Error('fallback');
@@ -384,11 +433,12 @@ export const App: React.FC = () => {
       const url = URL.createObjectURL(blob);
       const a = document.createElement('a');
       a.href = url;
-      const base = (fileName || 'reporte').replace(/\.md$/i, '');
-      a.download = `${base}_${theme}${pdfMode === 'deck' ? '_slides' : ''}${hideCosts ? '_sin_costos' : ''}.pdf`;
+      const base = (fileName || t('defaultReportBase')).replace(/\.md$/i, '');
+      const costSuffix = hideCosts ? (locale === 'es' ? '_sin_costos' : '_no_costs') : '';
+      a.download = `${base}_${theme}${pdfMode === 'deck' ? '_slides' : ''}${costSuffix}.pdf`;
       a.click();
       URL.revokeObjectURL(url);
-      showToast('PDF generado');
+      showToast(t('toastPdfGenerated'));
     } catch {
       window.print();
     } finally {
@@ -399,468 +449,502 @@ export const App: React.FC = () => {
   if (isPrintMode) {
     if (viewMode === 'deck') {
       return (
-        <div className="emd-shell emd-shell-deck-print" data-theme={theme}>
-          {doc ? <EmdDeckView doc={doc} theme={theme} hideCosts={hideCosts} isPrintMode={true} /> : null}
-        </div>
+        <I18nProvider value={i18nValue}>
+          <div className="emd-shell emd-shell-deck-print" data-theme={theme}>
+            {doc ? <EmdDeckView doc={doc} theme={theme} hideCosts={hideCosts} isPrintMode={true} /> : null}
+          </div>
+        </I18nProvider>
       );
     }
     return (
-      <div className="emd-shell" data-theme={theme}>
-        <main className="emd-stage">
-          {doc ? (
-            <EmdDocumentView
-              doc={doc}
-              theme={theme}
-              activeParams={doc.activeParams}
-              onChangeParam={handleChangeParam}
-              onApplyCase={handleApplyCase}
-              onResetBase={handleResetBase}
-              hideCosts={hideCosts}
-              isPrintMode={true}
-            />
-          ) : null}
-        </main>
-      </div>
+      <I18nProvider value={i18nValue}>
+        <div className="emd-shell" data-theme={theme}>
+          <main className="emd-stage">
+            {doc ? (
+              <EmdDocumentView
+                doc={doc}
+                theme={theme}
+                activeParams={doc.activeParams}
+                onChangeParam={handleChangeParam}
+                onApplyCase={handleApplyCase}
+                onResetBase={handleResetBase}
+                hideCosts={hideCosts}
+                isPrintMode={true}
+              />
+            ) : null}
+          </main>
+        </div>
+      </I18nProvider>
     );
   }
 
   return (
-    <div
-      className="emd-shell"
-      data-theme={theme}
-      onDragOver={(e) => e.preventDefault()}
-      onDrop={(e) => {
-        e.preventDefault();
-        const file = e.dataTransfer.files?.[0];
-        if (file && (file.name.endsWith('.md') || file.name.endsWith('.markdown'))) {
-          handleFileUpload(file);
-        }
-      }}
-    >
-      <header className="emd-toolbar emd-no-print">
-        <div className="emd-toolbar-left">
-          <div className="emd-brand emd-desktop-only">
-            <FileText size={16} />
-            <span>EMD</span>
-          </div>
-
-          <button
-            type="button"
-            className="emd-btn emd-mobile-file-btn"
-            onClick={() => setFilesSheetOpen(true)}
-            aria-label="Abrir o cambiar documento"
-          >
-            <FolderOpen size={15} />
-            <span className="emd-file-label">{fileName || 'Abrir .md'}</span>
-          </button>
-
-          <input
-            ref={fileInputRef}
-            type="file"
-            accept=".md,.markdown,text/markdown,text/plain"
-            style={{ display: 'none' }}
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              if (f) handleFileUpload(f);
-            }}
-          />
-
-          {doc && (
-            <div className="emd-view-switcher" role="tablist" aria-label="Modo de vista">
-              <button
-                type="button"
-                className={`emd-view-tab ${!showSource && viewMode === 'report' ? 'is-active' : ''}`}
-                onClick={() => {
-                  setShowSource(false);
-                  setViewMode('report');
-                }}
-              >
-                <BookOpen size={13} /> <span>{doc.isPlainMarkdown ? 'Artículo' : 'Reporte'}</span>
-              </button>
-              {!doc.isPlainMarkdown && (
-                <button
-                  type="button"
-                  className={`emd-view-tab ${!showSource && viewMode === 'deck' ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setShowSource(false);
-                    setViewMode('deck');
-                  }}
-                >
-                  <Presentation size={13} /> <span>Slides</span>
-                </button>
-              )}
-              {hasDatasets && (
-                <button
-                  type="button"
-                  className={`emd-view-tab ${!showSource && viewMode === 'workbook' ? 'is-active' : ''}`}
-                  onClick={() => {
-                    setShowSource(false);
-                    setViewMode('workbook');
-                  }}
-                >
-                  <Table2 size={13} /> <span>Hojas</span>
-                </button>
-              )}
-              {doc.isPlainMarkdown && (
-                <button
-                  type="button"
-                  className={`emd-view-tab ${showSource ? 'is-active' : ''}`}
-                  onClick={() => setShowSource((v) => !v)}
-                >
-                  <Code2 size={13} /> <span>Código</span>
-                </button>
-              )}
+    <I18nProvider value={i18nValue}>
+      <div
+        className="emd-shell"
+        data-theme={theme}
+        onDragOver={(e) => e.preventDefault()}
+        onDrop={(e) => {
+          e.preventDefault();
+          const file = e.dataTransfer.files?.[0];
+          if (file && (file.name.endsWith('.md') || file.name.endsWith('.markdown'))) {
+            handleFileUpload(file);
+          }
+        }}
+      >
+        <header className="emd-toolbar emd-no-print">
+          <div className="emd-toolbar-left">
+            <div className="emd-brand emd-desktop-only">
+              <FileText size={16} />
+              <span>EMD</span>
             </div>
-          )}
-        </div>
 
-        {/* Desktop controls */}
-        <div className="emd-toolbar-right emd-desktop-only">
-          <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
-            <Palette size={14} style={{ color: 'var(--emd-ink-muted)' }} />
-            <select
-              className="emd-select"
-              value={theme}
-              onChange={(e) => handleSelectTheme(e.target.value as EmdThemeId)}
-              aria-label="Tema visual"
-            >
-              {THEMES.map((t) => (
-                <option key={t.id} value={t.id}>
-                  {t.label}
-                </option>
-              ))}
-            </select>
-          </label>
-
-          {doc && (
             <button
               type="button"
-              className={`emd-btn ${showSource ? 'emd-btn-active' : ''}`}
-              onClick={() => setShowSource((v) => !v)}
+              className="emd-btn emd-mobile-file-btn"
+              onClick={() => setFilesSheetOpen(true)}
+              aria-label={t('openOrSwitchAria')}
             >
-              <Code2 size={14} />
-              {showSource ? 'Vista visual' : 'Código fuente'}
+              <FolderOpen size={15} />
+              <span className="emd-file-label">{fileName || t('openMd')}</span>
             </button>
-          )}
 
-          {hasCosts && (
-            <button
-              type="button"
-              className={`emd-btn ${hideCosts ? 'emd-btn-active' : ''}`}
-              onClick={() => {
-                setHideCosts((v) => !v);
-                showToast(!hideCosts ? 'Modo Sin costos' : 'Mostrando costos');
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept=".md,.markdown,text/markdown,text/plain"
+              style={{ display: 'none' }}
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) handleFileUpload(f);
               }}
-            >
-              {hideCosts ? <EyeOff size={14} /> : <Eye size={14} />}
-              {hideCosts ? 'Sin costos' : 'Con costos'}
-            </button>
-          )}
-
-          {hasDatasets && (
-            <button type="button" className="emd-btn" onClick={() => handleExportXlsx(false)} disabled={!doc}>
-              <FileSpreadsheet size={14} />
-              Excel
-            </button>
-          )}
-
-          <button
-            type="button"
-            className="emd-btn emd-btn-primary"
-            onClick={handleExportPdf}
-            disabled={!doc || exportingPdf}
-          >
-            <Download size={14} />
-            {exportingPdf ? 'PDF...' : viewMode === 'deck' ? 'PDF 16:9' : 'Imprimir / PDF'}
-          </button>
-        </div>
-
-        {/* Mobile minimal menu button */}
-        <button
-          type="button"
-          className="emd-btn emd-mobile-only emd-icon-btn"
-          onClick={() => setMenuOpen(true)}
-          aria-label="Acciones"
-        >
-          <MoreVertical size={18} />
-        </button>
-      </header>
-
-      <main className={viewMode === 'deck' && !showSource ? 'emd-stage-wide' : 'emd-stage'}>
-        {doc ? (
-          showSource ? (
-            <section className="emd-source-card">
-              <div className="emd-source-bar">
-                <div className="emd-source-meta">
-                  <Code2 size={15} />
-                  <strong>{fileName || 'documento.md'}</strong>
-                  <span>({rawMd.split('\n').length} líneas)</span>
-                </div>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  <button type="button" className="emd-btn" onClick={handleCopySource}>
-                    {copiedSource ? <Check size={14} /> : <Copy size={14} />}
-                    {copiedSource ? 'Copiado' : 'Copiar'}
-                  </button>
-                  <button
-                    type="button"
-                    className="emd-btn emd-btn-primary"
-                    onClick={() => setShowSource(false)}
-                  >
-                    Cerrar
-                  </button>
-                </div>
-              </div>
-              <pre className="emd-source-pre">
-                <code>{rawMd}</code>
-              </pre>
-            </section>
-          ) : viewMode === 'deck' ? (
-            <EmdDeckView doc={doc} theme={theme} hideCosts={hideCosts} isPrintMode={false} />
-          ) : viewMode === 'workbook' ? (
-            <EmdWorkbookView
-              doc={doc}
-              activeParams={doc.activeParams}
-              onChangeParam={handleChangeParam}
-              hideCosts={hideCosts}
             />
-          ) : (
-            <EmdDocumentView
-              doc={doc}
-              theme={theme}
-              activeParams={doc.activeParams}
-              onChangeParam={handleChangeParam}
-              onApplyCase={handleApplyCase}
-              onResetBase={handleResetBase}
-              hideCosts={hideCosts}
-              isPrintMode={false}
-            />
-          )
-        ) : (
-          <div className="emd-paper emd-empty-state">
-            <div className="emd-empty-icon">
-              <FileText size={32} />
-            </div>
-            <h2 className="emd-empty-title">EMD Viewer</h2>
-            <p className="emd-empty-desc">
-              Abre cualquier archivo <code>.md</code> — reportes interactivos EMD o artículos
-              Markdown convencionales — desde tu teléfono o compártelo desde Telegram, Hermes o
-              Correo.
-            </p>
-            <button type="button" className="emd-btn emd-btn-primary emd-empty-cta" onClick={handleOpenFileClick}>
-              <Upload size={16} /> Abrir archivo .md
-            </button>
-          </div>
-        )}
-      </main>
 
-      {/* Bottom Sheet: Actions */}
-      {menuOpen && (
-        <div className="emd-sheet-backdrop emd-no-print" onClick={() => setMenuOpen(false)}>
-          <div className="emd-bottom-sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="emd-sheet-handle" />
-            <div className="emd-sheet-head">
-              <strong>Opciones del documento</strong>
-              <button type="button" className="emd-icon-close" onClick={() => setMenuOpen(false)}>
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="emd-sheet-actions">
-              <button
-                type="button"
-                className="emd-action-row"
-                onClick={handleExportPdf}
-                disabled={!doc}
-              >
-                <Printer size={18} />
-                <div>
-                  <strong>Imprimir / Guardar PDF</strong>
-                  <span>Formato editorial limpio (vertical y horizontal)</span>
-                </div>
-              </button>
-
-              <button
-                type="button"
-                className="emd-action-row"
-                onClick={handleShareMarkdown}
-                disabled={!doc}
-              >
-                <Share2 size={18} />
-                <div>
-                  <strong>Compartir archivo .md</strong>
-                  <span>Envía el archivo original por WhatsApp, Telegram o correo</span>
-                </div>
-              </button>
-
-              {hasDatasets && (
+            {doc && (
+              <div className="emd-view-switcher" role="tablist" aria-label={t('viewModeAria')}>
                 <button
                   type="button"
-                  className="emd-action-row"
-                  onClick={() => handleExportXlsx(true)}
-                  disabled={!doc}
-                >
-                  <FileSpreadsheet size={18} />
-                  <div>
-                    <strong>Compartir como Excel (.xlsx)</strong>
-                    <span>Con hojas separadas y fórmulas vivas</span>
-                  </div>
-                </button>
-              )}
-
-              <button
-                type="button"
-                className="emd-action-row"
-                onClick={() => {
-                  setShowSource((v) => !v);
-                  setMenuOpen(false);
-                }}
-                disabled={!doc}
-              >
-                <Code2 size={18} />
-                <div>
-                  <strong>{showSource ? 'Volver a vista visual' : 'Ver código fuente (.md)'}</strong>
-                  <span>Inspecciona o copia el texto Markdown original</span>
-                </div>
-              </button>
-
-              {hasCosts && (
-                <button
-                  type="button"
-                  className="emd-action-row"
+                  className={`emd-view-tab ${!showSource && viewMode === 'report' ? 'is-active' : ''}`}
                   onClick={() => {
-                    const next = !hideCosts;
-                    setHideCosts(next);
-                    showToast(next ? 'Costos ocultos' : 'Mostrando costos');
+                    setShowSource(false);
+                    setViewMode('report');
                   }}
                 >
-                  {hideCosts ? <EyeOff size={18} /> : <Eye size={18} />}
-                  <div>
-                    <strong>{hideCosts ? 'Modo Sin costos (activo)' : 'Ocultar costos'}</strong>
-                    <span>Quita tarifas y totales manteniendo horarios y beneficios</span>
-                  </div>
+                  <BookOpen size={13} /> <span>{doc.isPlainMarkdown ? t('tabArticle') : t('tabReport')}</span>
                 </button>
-              )}
-            </div>
-
-            <div className="emd-sheet-section">
-              <div className="emd-sheet-label">
-                <Palette size={13} /> Tema visual
-              </div>
-              <div className="emd-theme-chips">
-                {THEMES.map((t) => (
+                {!doc.isPlainMarkdown && (
                   <button
-                    key={t.id}
                     type="button"
-                    className={`emd-theme-chip ${theme === t.id ? 'is-active' : ''}`}
-                    onClick={() => handleSelectTheme(t.id)}
+                    className={`emd-view-tab ${!showSource && viewMode === 'deck' ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setShowSource(false);
+                      setViewMode('deck');
+                    }}
                   >
-                    <span className="emd-swatch" style={{ background: t.primary }}>
-                      <span className="emd-swatch-dot" style={{ background: t.accent }} />
-                    </span>
-                    {t.label}
+                    <Presentation size={13} /> <span>{t('tabSlides')}</span>
                   </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="emd-sheet-section">
-              <div className="emd-sheet-label">
-                <Type size={13} /> Tamaño de lectura
-              </div>
-              <div className="emd-scale-chips">
-                {[90, 100, 115].map((s) => (
+                )}
+                {hasDatasets && (
                   <button
-                    key={s}
                     type="button"
-                    className={`emd-btn ${fontScale === s ? 'emd-btn-primary' : ''}`}
-                    onClick={() => handleSelectScale(s)}
+                    className={`emd-view-tab ${!showSource && viewMode === 'workbook' ? 'is-active' : ''}`}
+                    onClick={() => {
+                      setShowSource(false);
+                      setViewMode('workbook');
+                    }}
                   >
-                    {s === 90 ? 'Compacto' : s === 100 ? 'Normal' : 'Grande'}
+                    <Table2 size={13} /> <span>{t('tabSheets')}</span>
                   </button>
-                ))}
+                )}
+                {doc.isPlainMarkdown && (
+                  <button
+                    type="button"
+                    className={`emd-view-tab ${showSource ? 'is-active' : ''}`}
+                    onClick={() => setShowSource((v) => !v)}
+                  >
+                    <Code2 size={13} /> <span>{t('tabSource')}</span>
+                  </button>
+                )}
               </div>
-            </div>
+            )}
           </div>
-        </div>
-      )}
 
-      {/* Bottom Sheet: Files & Recientes (zero bundled reports on Android) */}
-      {filesSheetOpen && (
-        <div className="emd-sheet-backdrop emd-no-print" onClick={() => setFilesSheetOpen(false)}>
-          <div className="emd-bottom-sheet" onClick={(e) => e.stopPropagation()}>
-            <div className="emd-sheet-handle" />
-            <div className="emd-sheet-head">
-              <strong>Documentos</strong>
-              <button type="button" className="emd-icon-close" onClick={() => setFilesSheetOpen(false)}>
-                <X size={18} />
+          {/* Desktop controls */}
+          <div className="emd-toolbar-right emd-desktop-only">
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
+              <Palette size={14} style={{ color: 'var(--emd-ink-muted)' }} />
+              <select
+                className="emd-select"
+                value={theme}
+                onChange={(e) => handleSelectTheme(e.target.value as EmdThemeId)}
+                aria-label={t('themeAria')}
+              >
+                {THEMES.map((item) => (
+                  <option key={item.id} value={item.id}>
+                    {item.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+
+            <label style={{ display: 'inline-flex', alignItems: 'center', gap: '5px' }}>
+              <Globe size={14} style={{ color: 'var(--emd-ink-muted)' }} />
+              <select
+                className="emd-select"
+                value={langPref}
+                onChange={(e) => handleSelectLangPref(e.target.value as EmdLangPref)}
+                aria-label={t('sectionLanguage')}
+              >
+                <option value="auto">{t('langAuto')}</option>
+                <option value="en">{t('langEn')}</option>
+                <option value="es">{t('langEs')}</option>
+              </select>
+            </label>
+
+            {doc && (
+              <button
+                type="button"
+                className={`emd-btn ${showSource ? 'emd-btn-active' : ''}`}
+                onClick={() => setShowSource((v) => !v)}
+              >
+                <Code2 size={14} />
+                {showSource ? t('visualView') : t('sourceCode')}
               </button>
-            </div>
+            )}
+
+            {hasCosts && (
+              <button
+                type="button"
+                className={`emd-btn ${hideCosts ? 'emd-btn-active' : ''}`}
+                onClick={() => {
+                  setHideCosts((v) => !v);
+                  showToast(!hideCosts ? t('toastHideCostsOn') : t('toastHideCostsOff'));
+                }}
+              >
+                {hideCosts ? <EyeOff size={14} /> : <Eye size={14} />}
+                {hideCosts ? t('hideCostsActive') : t('showCostsLabel')}
+              </button>
+            )}
+
+            {hasDatasets && (
+              <button type="button" className="emd-btn" onClick={() => handleExportXlsx(false)} disabled={!doc}>
+                <FileSpreadsheet size={14} />
+                {t('excelBtn')}
+              </button>
+            )}
 
             <button
               type="button"
               className="emd-btn emd-btn-primary"
-              style={{ width: '100%', justifyContent: 'center', padding: '10px 14px', marginBottom: 14 }}
-              onClick={handleOpenFileClick}
+              onClick={handleExportPdf}
+              disabled={!doc || exportingPdf}
             >
-              <Upload size={15} /> Abrir .md del dispositivo
+              <Download size={14} />
+              {exportingPdf ? 'PDF...' : viewMode === 'deck' ? t('pdfDeckBtn') : t('printPdfBtn')}
             </button>
-
-            {recents.length > 0 && (
-              <div className="emd-sheet-section">
-                <div className="emd-sheet-label">
-                  <Clock size={13} /> Recientes (sin conexión)
-                </div>
-                <div className="emd-file-list">
-                  {recents.map((r) => (
-                    <button
-                      key={r.name}
-                      type="button"
-                      className={`emd-file-item ${fileName === r.name ? 'is-active' : ''}`}
-                      onClick={() => {
-                        loadMarkdownContent(r.name, r.markdown, false);
-                        setFilesSheetOpen(false);
-                        showToast(r.title);
-                      }}
-                    >
-                      <strong>{r.title}</strong>
-                      <span>
-                        {r.name} · {r.savedAt}
-                      </span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {!android && availableFiles.length > 0 && (
-              <div className="emd-sheet-section">
-                <div className="emd-sheet-label">
-                  <FileText size={13} /> Archivos locales del servidor
-                </div>
-                <div className="emd-file-list">
-                  {availableFiles.map((f) => (
-                    <button
-                      key={f}
-                      type="button"
-                      className={`emd-file-item ${fileName === f ? 'is-active' : ''}`}
-                      onClick={() => {
-                        loadServerFile(f);
-                        setFilesSheetOpen(false);
-                        showToast(f);
-                      }}
-                    >
-                      <strong>{f.replace(/\.md$/i, '').replace(/_/g, ' ')}</strong>
-                      <span>{f}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
           </div>
-        </div>
-      )}
 
-      {toastMsg && <div className="emd-toast emd-no-print">{toastMsg}</div>}
-    </div>
+          {/* Mobile minimal menu button */}
+          <button
+            type="button"
+            className="emd-btn emd-mobile-only emd-icon-btn"
+            onClick={() => setMenuOpen(true)}
+            aria-label={t('actionsAria')}
+          >
+            <MoreVertical size={18} />
+          </button>
+        </header>
+
+        <main className={viewMode === 'deck' && !showSource ? 'emd-stage-wide' : 'emd-stage'}>
+          {doc ? (
+            showSource ? (
+              <section className="emd-source-card">
+                <div className="emd-source-bar">
+                  <div className="emd-source-meta">
+                    <Code2 size={15} />
+                    <strong>{fileName || t('defaultDocName')}</strong>
+                    <span>({t('linesCount', { n: rawMd.split('\n').length })})</span>
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <button type="button" className="emd-btn" onClick={handleCopySource}>
+                      {copiedSource ? <Check size={14} /> : <Copy size={14} />}
+                      {copiedSource ? t('copied') : t('copy')}
+                    </button>
+                    <button
+                      type="button"
+                      className="emd-btn emd-btn-primary"
+                      onClick={() => setShowSource(false)}
+                    >
+                      {t('close')}
+                    </button>
+                  </div>
+                </div>
+                <pre className="emd-source-pre">
+                  <code>{rawMd}</code>
+                </pre>
+              </section>
+            ) : viewMode === 'deck' ? (
+              <EmdDeckView doc={doc} theme={theme} hideCosts={hideCosts} isPrintMode={false} />
+            ) : viewMode === 'workbook' ? (
+              <EmdWorkbookView
+                doc={doc}
+                activeParams={doc.activeParams}
+                onChangeParam={handleChangeParam}
+                hideCosts={hideCosts}
+              />
+            ) : (
+              <EmdDocumentView
+                doc={doc}
+                theme={theme}
+                activeParams={doc.activeParams}
+                onChangeParam={handleChangeParam}
+                onApplyCase={handleApplyCase}
+                onResetBase={handleResetBase}
+                hideCosts={hideCosts}
+                isPrintMode={false}
+              />
+            )
+          ) : (
+            <div className="emd-paper emd-empty-state">
+              <div className="emd-empty-icon">
+                <FileText size={32} />
+              </div>
+              <h2 className="emd-empty-title">EMD Viewer</h2>
+              <p className="emd-empty-desc">{t('emptyDesc')}</p>
+              <button type="button" className="emd-btn emd-btn-primary emd-empty-cta" onClick={handleOpenFileClick}>
+                <Upload size={16} /> {t('openMdFileBtn')}
+              </button>
+            </div>
+          )}
+        </main>
+
+        {/* Bottom Sheet: Actions */}
+        {menuOpen && (
+          <div className="emd-sheet-backdrop emd-no-print" onClick={() => setMenuOpen(false)}>
+            <div className="emd-bottom-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="emd-sheet-handle" />
+              <div className="emd-sheet-head">
+                <strong>{t('docOptionsTitle')}</strong>
+                <button type="button" className="emd-icon-close" onClick={() => setMenuOpen(false)}>
+                  <X size={18} />
+                </button>
+              </div>
+
+              <div className="emd-sheet-actions">
+                <button
+                  type="button"
+                  className="emd-action-row"
+                  onClick={handleExportPdf}
+                  disabled={!doc}
+                >
+                  <Printer size={18} />
+                  <div>
+                    <strong>{t('actionPrintTitle')}</strong>
+                    <span>{t('actionPrintSub')}</span>
+                  </div>
+                </button>
+
+                <button
+                  type="button"
+                  className="emd-action-row"
+                  onClick={handleShareMarkdown}
+                  disabled={!doc}
+                >
+                  <Share2 size={18} />
+                  <div>
+                    <strong>{t('actionShareMdTitle')}</strong>
+                    <span>{t('actionShareMdSub')}</span>
+                  </div>
+                </button>
+
+                {hasDatasets && (
+                  <button
+                    type="button"
+                    className="emd-action-row"
+                    onClick={() => handleExportXlsx(true)}
+                    disabled={!doc}
+                  >
+                    <FileSpreadsheet size={18} />
+                    <div>
+                      <strong>{t('actionShareXlsxTitle')}</strong>
+                      <span>{t('actionShareXlsxSub')}</span>
+                    </div>
+                  </button>
+                )}
+
+                <button
+                  type="button"
+                  className="emd-action-row"
+                  onClick={() => {
+                    setShowSource((v) => !v);
+                    setMenuOpen(false);
+                  }}
+                  disabled={!doc}
+                >
+                  <Code2 size={18} />
+                  <div>
+                    <strong>{showSource ? t('actionBackToVisual') : t('actionViewSourceTitle')}</strong>
+                    <span>{t('actionViewSourceSub')}</span>
+                  </div>
+                </button>
+
+                {hasCosts && (
+                  <button
+                    type="button"
+                    className="emd-action-row"
+                    onClick={() => {
+                      const next = !hideCosts;
+                      setHideCosts(next);
+                      showToast(next ? t('toastHideCostsOn') : t('toastHideCostsOff'));
+                    }}
+                  >
+                    {hideCosts ? <EyeOff size={18} /> : <Eye size={18} />}
+                    <div>
+                      <strong>{hideCosts ? t('actionHideCostsActiveTitle') : t('actionHideCostsTitle')}</strong>
+                      <span>{t('actionHideCostsSub')}</span>
+                    </div>
+                  </button>
+                )}
+              </div>
+
+              <div className="emd-sheet-section">
+                <div className="emd-sheet-label">
+                  <Palette size={13} /> {t('sectionTheme')}
+                </div>
+                <div className="emd-theme-chips">
+                  {THEMES.map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      className={`emd-theme-chip ${theme === item.id ? 'is-active' : ''}`}
+                      onClick={() => handleSelectTheme(item.id)}
+                    >
+                      <span className="emd-swatch" style={{ background: item.primary }}>
+                        <span className="emd-swatch-dot" style={{ background: item.accent }} />
+                      </span>
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="emd-sheet-section">
+                <div className="emd-sheet-label">
+                  <Type size={13} /> {t('sectionReadingSize')}
+                </div>
+                <div className="emd-scale-chips">
+                  {[90, 100, 115].map((s) => (
+                    <button
+                      key={s}
+                      type="button"
+                      className={`emd-btn ${fontScale === s ? 'emd-btn-primary' : ''}`}
+                      onClick={() => handleSelectScale(s)}
+                    >
+                      {s === 90 ? t('sizeCompact') : s === 100 ? t('sizeNormal') : t('sizeLarge')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+
+              <div className="emd-sheet-section">
+                <div className="emd-sheet-label">
+                  <Globe size={13} /> {t('sectionLanguage')}
+                </div>
+                <div className="emd-scale-chips">
+                  {(['auto', 'en', 'es'] as const).map((lp) => (
+                    <button
+                      key={lp}
+                      type="button"
+                      className={`emd-btn ${langPref === lp ? 'emd-btn-primary' : ''}`}
+                      onClick={() => handleSelectLangPref(lp)}
+                    >
+                      {lp === 'auto' ? t('langAuto') : lp === 'en' ? t('langEn') : t('langEs')}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* Bottom Sheet: Files & Recents (zero bundled reports on Android) */}
+        {filesSheetOpen && (
+          <div className="emd-sheet-backdrop emd-no-print" onClick={() => setFilesSheetOpen(false)}>
+            <div className="emd-bottom-sheet" onClick={(e) => e.stopPropagation()}>
+              <div className="emd-sheet-handle" />
+              <div className="emd-sheet-head">
+                <strong>{t('documentsTitle')}</strong>
+                <button type="button" className="emd-icon-close" onClick={() => setFilesSheetOpen(false)}>
+                  <X size={18} />
+                </button>
+              </div>
+
+              <button
+                type="button"
+                className="emd-btn emd-btn-primary"
+                style={{ width: '100%', justifyContent: 'center', padding: '10px 14px', marginBottom: 14 }}
+                onClick={handleOpenFileClick}
+              >
+                <Upload size={15} /> {t('openFromDevice')}
+              </button>
+
+              {recents.length > 0 && (
+                <div className="emd-sheet-section">
+                  <div className="emd-sheet-label">
+                    <Clock size={13} /> {t('recentsOffline')}
+                  </div>
+                  <div className="emd-file-list">
+                    {recents.map((r) => (
+                      <button
+                        key={r.name}
+                        type="button"
+                        className={`emd-file-item ${fileName === r.name ? 'is-active' : ''}`}
+                        onClick={() => {
+                          loadMarkdownContent(r.name, r.markdown, false);
+                          setFilesSheetOpen(false);
+                          showToast(r.title);
+                        }}
+                      >
+                        <strong>{r.title}</strong>
+                        <span>
+                          {r.name} · {r.savedAt}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {!android && availableFiles.length > 0 && (
+                <div className="emd-sheet-section">
+                  <div className="emd-sheet-label">
+                    <FileText size={13} /> {t('localServerFiles')}
+                  </div>
+                  <div className="emd-file-list">
+                    {availableFiles.map((f) => (
+                      <button
+                        key={f}
+                        type="button"
+                        className={`emd-file-item ${fileName === f ? 'is-active' : ''}`}
+                        onClick={() => {
+                          loadServerFile(f);
+                          setFilesSheetOpen(false);
+                          showToast(f);
+                        }}
+                      >
+                        <strong>{f.replace(/\.md$/i, '').replace(/_/g, ' ')}</strong>
+                        <span>{f}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
+        )}
+
+        {toastMsg && <div className="emd-toast emd-no-print">{toastMsg}</div>}
+      </div>
+    </I18nProvider>
   );
 };

@@ -2,6 +2,7 @@ import React, { useMemo } from 'react';
 import { RotateCcw, Sliders } from 'lucide-react';
 import { computeScenarioAnalysis } from '../core/parser';
 import { formatValue } from '../core/format';
+import { useI18n } from '../core/i18n';
 import type { EmdScenarioDef, ParsedEmdDocument } from '../core/types';
 
 interface Props {
@@ -23,6 +24,7 @@ export const EmdScenarioPanel: React.FC<Props> = ({
   onResetBase,
   isPrintMode = false,
 }) => {
+  const { t } = useI18n();
   const defaultCurrency = doc.frontmatter.currency || 'MXN';
   const analysis = useMemo(
     () => computeScenarioAnalysis(doc, activeParams),
@@ -57,7 +59,7 @@ export const EmdScenarioPanel: React.FC<Props> = ({
         <div>
           <h3 className="emd-block-title" style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
             {!isPrintMode && <Sliders size={15} />}
-            {scenario.title || 'Supuestos y Escenarios'}
+            {scenario.title || t('scenarioDefaultTitle')}
           </h3>
           {scenario.subtitle && <p className="emd-block-subtitle">{scenario.subtitle}</p>}
         </div>
@@ -76,17 +78,17 @@ export const EmdScenarioPanel: React.FC<Props> = ({
             ))}
             {activeCaseId === 'custom' && (
               <span className="emd-brand-badge" style={{ padding: '5px 10px' }}>
-                Personalizado
+                {t('scenarioCustom')}
               </span>
             )}
             <button
               type="button"
               className="emd-btn"
               onClick={onResetBase}
-              title="Restablecer valores base"
+              title={t('scenarioResetTitle')}
             >
               <RotateCcw size={13} />
-              Base
+              {t('scenarioBaseBtn')}
             </button>
           </div>
         )}
@@ -144,11 +146,11 @@ export const EmdScenarioPanel: React.FC<Props> = ({
         <table className="emd-table is-compact">
           <thead>
             <tr>
-              <th className="col-text">Parámetro</th>
-              <th className="col-num">Valor aplicado</th>
-              <th className="col-num">Rango (mín – máx)</th>
-              <th className="col-text">Etiqueta</th>
-              <th className="col-text">Fuente</th>
+              <th className="col-text">{t('scenarioColParam')}</th>
+              <th className="col-num">{t('scenarioColApplied')}</th>
+              <th className="col-num">{t('scenarioColRange')}</th>
+              <th className="col-text">{t('scenarioColTag')}</th>
+              <th className="col-text">{t('scenarioColSource')}</th>
             </tr>
           </thead>
           <tbody>
@@ -183,15 +185,15 @@ export const EmdScenarioPanel: React.FC<Props> = ({
           {analysis.cases.length > 0 && (
             <div className="emd-scenario-subcard">
               <h4 className="emd-scenario-subtitle">
-                Comparativo de casos — {scenario.target?.label}
+                {t('scenarioCaseComparison', { target: scenario.target?.label || '' })}
               </h4>
               <div className="emd-table-scroll">
                 <table className="emd-table is-compact">
                   <thead>
                     <tr>
-                      <th className="col-text">Escenario</th>
+                      <th className="col-text">{t('scenarioColCase')}</th>
                       <th className="col-num">{scenario.target?.label}</th>
-                      <th className="col-num">Delta vs Base</th>
+                      <th className="col-num">{t('scenarioColDeltaBase')}</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -224,16 +226,16 @@ export const EmdScenarioPanel: React.FC<Props> = ({
           {analysis.sensitivity.length > 0 && (
             <div className="emd-scenario-subcard">
               <h4 className="emd-scenario-subtitle">
-                ¿Cuánto vale cada palanca? (impacto en {scenario.target?.label}, mín → máx)
+                {t('scenarioSensitivityTitle', { target: scenario.target?.label || '' })}
               </h4>
               <div className="emd-table-scroll">
                 <table className="emd-table is-compact">
                   <thead>
                     <tr>
-                      <th className="col-text">Palanca</th>
-                      <th className="col-num">En mínimo</th>
-                      <th className="col-num">En máximo</th>
-                      <th className="col-num">Amplitud total</th>
+                      <th className="col-text">{t('scenarioColLever')}</th>
+                      <th className="col-num">{t('scenarioColAtMin')}</th>
+                      <th className="col-num">{t('scenarioColAtMax')}</th>
+                      <th className="col-num">{t('scenarioColSwing')}</th>
                     </tr>
                   </thead>
                   <tbody>

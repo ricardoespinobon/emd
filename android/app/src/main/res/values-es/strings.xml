@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EMD Viewer</string>
+    <string name="err_open_link">No se pudo abrir el enlace: %1$s</string>
+    <string name="err_read_file">No se pudo leer el archivo: %1$s</string>
+    <string name="err_share_file">Error al compartir: %1$s</string>
+    <string name="err_print_unavailable">Servicio de impresión no disponible</string>
+    <string name="share_chooser_title">Compartir %1$s</string>
+    <string name="default_print_job">Reporte EMD</string>
+    <string name="default_doc_name">documento.md</string>
+    <string name="default_shared_name">compartido.md</string>
+</resources>

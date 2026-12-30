@@ -1,5 +1,6 @@
 export interface AndroidEmdBridge {
   isAndroid?: () => boolean;
+  getDeviceLocale?: () => string;
   printDocument: (title: string) => void;
   shareTextFile: (fileName: string, content: string, mimeType: string) => void;
   shareBase64File: (fileName: string, base64: string, mimeType: string) => void;
@@ -9,6 +10,7 @@ export interface AndroidEmdBridge {
 }
 
 export function getAndroidBridge(): AndroidEmdBridge | null {
+  if (typeof window === 'undefined') return null;
   const w = window as unknown as { AndroidEmd?: AndroidEmdBridge };
   return w.AndroidEmd ?? null;
 }

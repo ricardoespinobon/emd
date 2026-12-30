@@ -2,6 +2,7 @@ import React, { useMemo, useState } from 'react';
 import { FunctionSquare, Table2 } from 'lucide-react';
 import type { ComputedDataset, EmdColumnDef, ParsedEmdDocument } from '../core/types';
 import { defaultAlign, formatValue, isNumericColumnType } from '../core/format';
+import { useI18n } from '../core/i18n';
 
 interface Props {
   doc: ParsedEmdDocument;
@@ -27,19 +28,20 @@ export const EmdWorkbookView: React.FC<Props> = ({
   onChangeParam,
   hideCosts = false,
 }) => {
+  const { t } = useI18n();
   const datasetList = useMemo(() => Object.values(doc.datasets), [doc.datasets]);
   const hasScenario = Boolean(doc.scenario && doc.scenario.params.length > 0);
 
   const tabs = useMemo(() => {
     const list: Array<{ id: string; label: string; kind: 'scenario' | 'dataset' }> = [];
     if (hasScenario) {
-      list.push({ id: '__supuestos__', label: 'Supuestos', kind: 'scenario' });
+      list.push({ id: '__supuestos__', label: t('wbAssumptionsTab'), kind: 'scenario' });
     }
     datasetList.forEach((ds) => {
       list.push({ id: ds.id, label: ds.label || ds.id, kind: 'dataset' });
     });
     return list;
-  }, [datasetList, hasScenario]);
+  }, [datasetList, hasScenario, t]);
 
   const [activeTab, setActiveTab] = useState<string>(tabs[0]?.id || '');
   const [selectedCell, setSelectedCell] = useState<{
@@ -76,7 +78,7 @@ export const EmdWorkbookView: React.FC<Props> = ({
         <span className="emd-fx-expr">
           {selectedCell
             ? selectedCell.formula || selectedCell.display
-            : 'Haz clic en cualquier celda para inspeccionar su fórmula o valor exacto'}
+            : t('wbFxPlaceholder')}
         </span>
       </div>
 
@@ -86,12 +88,12 @@ export const EmdWorkbookView: React.FC<Props> = ({
             <thead>
               <tr>
                 <th className="emd-sheet-rownum">#</th>
-                <th className="col-text">A · Parámetro</th>
-                <th className="col-num">B · Valor (editable)</th>
-                <th className="col-num">C · Mínimo</th>
-                <th className="col-num">D · Máximo</th>
-                <th className="col-text">E · Etiqueta</th>
-                <th className="col-text">F · Fuente</th>
+                <th className="col-text">{t('wbColParam')}</th>
+                <th className="col-num">{t('wbColValue')}</th>
+                <th className="col-num">{t('wbColMin')}</th>
+                <th className="col-num">{t('wbColMax')}</th>
+                <th className="col-text">{t('wbColTag')}</th>
+                <th className="col-text">{t('wbColSource')}</th>
               </tr>
             </thead>
             <tbody>
@@ -127,7 +129,7 @@ export const EmdWorkbookView: React.FC<Props> = ({
                         onFocus={() =>
                           setSelectedCell({
                             coord: `B${idx + 1}`,
-                            formula: `Parámetro editable (${p.key}) · base=${p.value}`,
+                            formula: t('wbEditableFormula', { key: p.key, val: p.value }),
                             display: String(val),
                           })
                         }
