@@ -1,0 +1,28 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- Minimal Quiet Luxury document frame with gold rule & bar chart -->
+    <path
+        android:fillColor="#FFFFFF"
+        android:pathData="M34,26 L62,26 L74,38 L74,80 C74,81.6 72.6,83 71,83 L37,83 C35.4,83 34,81.6 34,80 Z" />
+    <path
+        android:fillColor="#E4DED3"
+        android:pathData="M62,26 L74,38 L64,38 C62.9,38 62,37.1 62,36 Z" />
+    <!-- Gold accent rule -->
+    <path
+        android:fillColor="#B9975B"
+        android:pathData="M41,45 L67,45 L67,48 L41,48 Z" />
+    <!-- Minimalist bar chart bars -->
+    <path
+        android:fillColor="#1F3A4D"
+        android:pathData="M42,61 L48,61 L48,74 L42,74 Z" />
+    <path
+        android:fillColor="#B9975B"
+        android:pathData="M51,54 L57,54 L57,74 L51,74 Z" />
+    <path
+        android:fillColor="#4B7491"
+        android:pathData="M60,58 L66,58 L66,74 L60,74 Z" />
+</vector>

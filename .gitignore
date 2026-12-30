@@ -1,0 +1,28 @@
+# Dependencies & build outputs
+node_modules/
+dist/
+out/
+*.tsbuildinfo
+
+# Android build artifacts & generated web bundle (synced by scripts/build-apk.sh)
+android/.gradle/
+android/local.properties
+android/app/build/
+android/app/src/main/assets/www/
+android/app/src/main/assets/examples/
+*.apk
+*.aab
+*.keystore
+*.jks
+
+# Environment, secrets & local private reports
+.env
+.env.*
+local-private/
+*.log
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

@@ -1,0 +1,119 @@
+/* Theme Token Packages — CSS Variables Only (Zero per-document CSS hacks) */
+
+:root,
+[data-theme="quiet-luxury"] {
+  --emd-bg-canvas: #f2efe9;
+  --emd-bg-paper: #ffffff;
+  --emd-bg-subtle: #f8f5ef;
+  --emd-bg-total: #f4efe6;
+  --emd-bg-subtotal: #faf8f4;
+  --emd-bg-hover: #f9f7f2;
+
+  --emd-primary: #1f3a4d;
+  --emd-primary-ink: #ffffff;
+  --emd-accent: #b9975b;
+  --emd-accent-soft: rgba(185, 151, 91, 0.14);
+
+  --emd-ink: #1b242c;
+  --emd-ink-secondary: #4b5864;
+  --emd-ink-muted: #6c7782;
+
+  --emd-border: #e4ded3;
+  --emd-border-strong: #1f3a4d;
+  --emd-rule: #b9975b;
+
+  --emd-positive: #256847;
+  --emd-positive-bg: #edf7f1;
+  --emd-negative: #9e2a2b;
+  --emd-negative-bg: #fdf1f1;
+  --emd-warning: #8f6218;
+  --emd-warning-bg: #fcf6e8;
+  --emd-info: #1f4d6b;
+  --emd-info-bg: #eff5f9;
+
+  --emd-font-serif: "Georgia", "Liberation Serif", "DejaVu Serif", serif;
+  --emd-font-sans: "Inter", "Liberation Sans", "DejaVu Sans", system-ui, -apple-system, sans-serif;
+  --emd-font-mono: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+
+  --emd-radius-sm: 4px;
+  --emd-radius-md: 8px;
+  --emd-shadow-paper: 0 8px 30px rgba(27, 36, 44, 0.07), 0 1px 3px rgba(27, 36, 44, 0.05);
+}
+
+[data-theme="executive-slate"] {
+  --emd-bg-canvas: #eef2f6;
+  --emd-bg-paper: #ffffff;
+  --emd-bg-subtle: #f8fafc;
+  --emd-bg-total: #f1f5f9;
+  --emd-bg-subtotal: #f8fafc;
+  --emd-bg-hover: #f4f7fb;
+
+  --emd-primary: #1e293b;
+  --emd-primary-ink: #ffffff;
+  --emd-accent: #2563eb;
+  --emd-accent-soft: rgba(37, 99, 235, 0.1);
+
+  --emd-ink: #0f172a;
+  --emd-ink-secondary: #475569;
+  --emd-ink-muted: #64748b;
+
+  --emd-border: #e2e8f0;
+  --emd-border-strong: #1e293b;
+  --emd-rule: #2563eb;
+
+  --emd-positive: #15803d;
+  --emd-positive-bg: #f0fdf4;
+  --emd-negative: #b91c1c;
+  --emd-negative-bg: #fef2f2;
+  --emd-warning: #a16207;
+  --emd-warning-bg: #fefce8;
+  --emd-info: #1d4ed8;
+  --emd-info-bg: #eff6ff;
+
+  --emd-font-serif: "Inter", "Liberation Sans", "DejaVu Sans", system-ui, sans-serif;
+  --emd-font-sans: "Inter", "Liberation Sans", "DejaVu Sans", system-ui, -apple-system, sans-serif;
+  --emd-font-mono: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+
+  --emd-radius-sm: 4px;
+  --emd-radius-md: 8px;
+  --emd-shadow-paper: 0 8px 28px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.05);
+}
+
+[data-theme="editorial-warm"] {
+  --emd-bg-canvas: #ede7de;
+  --emd-bg-paper: #fffdf9;
+  --emd-bg-subtle: #f7f2ea;
+  --emd-bg-total: #f2eae0;
+  --emd-bg-subtotal: #f9f5ef;
+  --emd-bg-hover: #f7f1e8;
+
+  --emd-primary: #2d241e;
+  --emd-primary-ink: #fffdf9;
+  --emd-accent: #a65d3b;
+  --emd-accent-soft: rgba(166, 93, 59, 0.12);
+
+  --emd-ink: #231c17;
+  --emd-ink-secondary: #56493f;
+  --emd-ink-muted: #7b6c60;
+
+  --emd-border: #e3d9cc;
+  --emd-border-strong: #2d241e;
+  --emd-rule: #a65d3b;
+
+  --emd-positive: #2f6b4b;
+  --emd-positive-bg: #eef7f1;
+  --emd-negative: #a12f2a;
+  --emd-negative-bg: #fcf0ef;
+  --emd-warning: #925c16;
+  --emd-warning-bg: #fbf4e6;
+  --emd-info: #4b5c6b;
+  --emd-info-bg: #f1f4f7;
+
+  --emd-font-serif: "Georgia", "Liberation Serif", "DejaVu Serif", serif;
+  --emd-font-sans: "Inter", "Liberation Sans", "DejaVu Sans", system-ui, -apple-system, sans-serif;
+  --emd-font-mono: "JetBrains Mono", "DejaVu Sans Mono", monospace;
+
+  --emd-radius-sm: 3px;
+  --emd-radius-md: 6px;
+  --emd-shadow-paper: 0 8px 28px rgba(45, 36, 30, 0.08), 0 1px 3px rgba(45, 36, 30, 0.04);
+}
